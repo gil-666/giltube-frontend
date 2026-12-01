@@ -338,6 +338,12 @@
                 >
                   {{ part.text }}
                 </a>
+                <a
+                  v-else-if="part.seconds !== undefined"
+                  :href="`?t=${part.seconds}`"
+                  class="watch-timestamp text-blue-400 hover:text-blue-300 hover:underline"
+                  @click.prevent="seekToTimestamp(part.seconds)"
+                >{{ part.text }}</a>
                 <span v-else>{{ part.text }}</span>
               </template>
             </p>
@@ -1281,6 +1287,7 @@ import GilAdsBanner from '~/app/components/ads/GilAdsBanner.vue'
 import AvatarFallback from '~/app/components/AvatarFallback.vue'
 import VerifiedBadge from '~/app/components/VerifiedBadge.vue'
 import CommentNode from '~/app/components/comments/CommentNode.vue'
+import { splitTimestamps, TIMESTAMP_SEEK_KEY } from '~/app/utils/timestamps'
 import GiphyPicker from '~/app/components/GiphyPicker.vue'
 import AddToPlaylistModal from '~/app/components/AddToPlaylistModal.vue'
 import { GILADS_PLACEMENTS } from '~/app/service/gilads'
@@ -1298,7 +1305,7 @@ import { formatVideoDuration, getTimeAgo } from '~/app/utils/time'
 import { formatViews } from '~/app/utils/format'
 import { imageVariantSrcset, imageVariantUrl, isVideo4K, isVideo8K, resolveAvatarUrl, resolveMediaUrl, responsiveImage } from '~/app/utils/media'
 import { useMetaTags } from '~/app/composables/useMetaTags'
-import { computed, nextTick, ref, onMounted, onUnmounted, watch } from 'vue'
+import { computed, nextTick, ref, onMounted, onUnmounted, provide, watch } from 'vue'
 import { useRequestHeaders, navigateTo, setResponseStatus } from '#app'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -1378,6 +1385,7 @@ const failedCommentAvatars = ref({})
 type DescriptionPart = {
   text: string
   href?: string
+  seconds?: number
 }
 
 const comments = ref<any[]>([])
@@ -1546,15 +1554,26 @@ const normalizeVideoDescription = (value: unknown) => String(value || '')
   .replace(/\r/g, '\n')
   .trim()
 
+// Seeks the watch player to a timestamp clicked in the description or a
+// comment, bringing the player into view.
+const timestampDuration = () => Number(video.value?.duration_seconds || playerDuration.value || 0)
+const seekToTimestamp = (seconds: number) => {
+  if (!Number.isFinite(seconds) || seconds < 0) return
+  document.querySelector('.watch-player-shell')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  void videoPlayerRef.value?.playFrom?.(seconds)
+}
+provide(TIMESTAMP_SEEK_KEY, { seek: seekToTimestamp, duration: timestampDuration })
+
 const linkifyDescriptionText = (text: string): DescriptionPart[] => {
   const parts: DescriptionPart[] = []
   const urlPattern = /((?:https?:\/\/|www\.)[^\s<>"']+)/gi
   let lastIndex = 0
   let match: RegExpExecArray | null
+  const duration = timestampDuration()
 
   while ((match = urlPattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
-      parts.push({ text: text.slice(lastIndex, match.index) })
+      parts.push(...splitTimestamps(text.slice(lastIndex, match.index), duration))
     }
 
     let urlText = match[0]
@@ -1578,7 +1597,7 @@ const linkifyDescriptionText = (text: string): DescriptionPart[] => {
   }
 
   if (lastIndex < text.length) {
-    parts.push({ text: text.slice(lastIndex) })
+    parts.push(...splitTimestamps(text.slice(lastIndex), duration))
   }
 
   return parts.length ? parts : [{ text }]

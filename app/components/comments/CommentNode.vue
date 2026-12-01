@@ -42,7 +42,7 @@
                 </div>
 
                 <div class="mt-1 space-y-1.5">
-                    <p class="comment-text text-gray-300 text-xs break-words" v-html="renderCommentText(comment.text)"></p>
+                    <p class="comment-text text-gray-300 text-xs break-words" @click="handleCommentTextClick" v-html="renderCommentText(comment.text)"></p>
 
                     <div v-if="videoPreviewList.length > 0" class="space-y-1.5">
                         <NuxtLink
@@ -161,7 +161,8 @@
 
 <script setup lang="ts">
 import { responsiveImage } from '~/app/utils/media'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
+import { splitTimestamps, TIMESTAMP_SEEK_KEY } from '~/app/utils/timestamps'
 import VerifiedBadge from '~/app/components/VerifiedBadge.vue'
 import { useI18n } from 'vue-i18n'
 import { useLocalePath } from '#i18n'
@@ -322,9 +323,37 @@ const resolveCommentLink = (rawUrl: string) => {
     }
 }
 
+// On the watch page, timestamps ("1:23") seek the player.
+const timestampSeek = inject<{ seek: (seconds: number) => void, duration: () => number } | null>(TIMESTAMP_SEEK_KEY, null)
+
+const linkTimestamps = (escapedText: string) => {
+    if (!timestampSeek) return escapedText
+    return splitTimestamps(escapedText, timestampSeek.duration())
+        .map((part) => part.seconds === undefined
+            ? part.text
+            : `<a href="?t=${part.seconds}" class="comment-link comment-timestamp" data-seconds="${part.seconds}">${part.text}</a>`)
+        .join('')
+}
+
+const handleCommentTextClick = (event: MouseEvent) => {
+    const target = (event.target as HTMLElement | null)?.closest?.('[data-seconds]') as HTMLElement | null
+    if (!target || !timestampSeek) return
+    event.preventDefault()
+    timestampSeek.seek(Number(target.dataset.seconds))
+}
+
 const renderCommentText = (value: string) => {
     const escaped = escapeHTML(value || '')
-    const withLinks = escaped.replace(
+    const urlPattern = /\b((https?:\/\/|www\.)[^\s<]+|\/(?:video|live)\/[A-Za-z0-9-]+(?:\?[^\s<]*)?)/gi
+    // Timestamps are linked only outside URLs.
+    let withTimestamps = ''
+    let lastIndex = 0
+    for (const match of escaped.matchAll(urlPattern)) {
+        withTimestamps += linkTimestamps(escaped.slice(lastIndex, match.index)) + match[0]
+        lastIndex = (match.index ?? 0) + match[0].length
+    }
+    withTimestamps += linkTimestamps(escaped.slice(lastIndex))
+    const withLinks = withTimestamps.replace(
         /\b((https?:\/\/|www\.)[^\s<]+|\/(?:video|live)\/[A-Za-z0-9-]+(?:\?[^\s<]*)?)/gi,
         (rawUrl) => {
             const { href, internal } = resolveCommentLink(rawUrl)
