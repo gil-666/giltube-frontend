@@ -943,24 +943,16 @@ const updateAudioButtonVisibility = () => {
 
   if (isMobileControlsWidth()) {
     audioButton.hide()
-    const menu = audioButton.menu
-    if (menu) {
-      menu.classList.remove('vjs-open')
-    }
+    audioButton.closeMenu?.()
     return
   }
 
-  const tracks = player.audioTracks()
-  const trackCount = countSelectableAudioTracks(tracks)
-
-  if (trackCount > 1) {
+  // Audio & subtitles: worth showing for a choice of audio or any subtitles.
+  if (countSelectableAudioTracks(player.audioTracks()) > 1 || countCaptionTracks() > 0) {
     audioButton.show()
   } else {
     audioButton.hide()
-    const menu = audioButton.menu
-    if (menu) {
-      menu.classList.remove('vjs-open')
-    }
+    audioButton.closeMenu?.()
   }
 }
 
@@ -1070,9 +1062,8 @@ const stopMobileControlsWatcher = () => {
 }
 
 const resetAudioButtonMenu = () => {
-  if (!audioButton?.menu) return
-  audioButton.menu.innerHTML = ''
-  audioButton.menu.classList.remove('vjs-open')
+  audioButton?.closeMenu?.()
+  if (audioButton?.menu) audioButton.menu.innerHTML = ''
 }
 
 const dumpPlayerDebugState = () => {
@@ -1301,107 +1292,246 @@ const getAudioTrackLabel = (track: any, index: number) => {
   return localizeTrackLabel(String(label).trim(), locale.value) || fallback
 }
 
+// The "Audio & subtitles" control: one button opening a two-column panel
+// (audio tracks | subtitle tracks, each scrolling on its own) above the
+// control bar, plus the styled-subtitles switch. Phone widths use the
+// settings sheet instead. Kept as `AudioButton`/`audioButton` so the track
+// preference, reload and visibility code keeps working.
+const TRACKS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v10h16V7H4Zm2 6h4v2H6v-2Zm6 0h6v2h-6v-2Zm-6-3h8v2H6v-2Zm10 0h2v2h-2v-2Z" fill="currentColor"/></svg>'
+const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.2 16.6 4.9 12.3l-1.4 1.4 5.7 5.7L20.5 8.1l-1.4-1.4z" fill="currentColor"/></svg>'
+
+const escapeMenuText = (value: string) => value
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+
 const createAudioButton = () => {
   const Button = videojs.getComponent('Button')
 
   class AudioButton extends Button {
-    menu: any = null
+    menu: HTMLElement | null = null
     audioTracks: any = null
+    keepActiveTimer: ReturnType<typeof setInterval> | null = null
+    onOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (this.menu?.contains(target) || this.el()?.contains(target)) return
+      this.closeMenu()
+      // A click on the video while the panel is open only closes the panel:
+      // swallow that click before the player toggles playback.
+      const playerEl = this.player_?.el?.() as HTMLElement | undefined
+      const controlBar = this.player_?.controlBar?.el?.() as HTMLElement | undefined
+      if (!playerEl?.contains(target) || controlBar?.contains(target)) return
+      const swallow = (click: Event) => {
+        click.stopPropagation()
+        click.preventDefault()
+      }
+      playerEl.addEventListener('click', swallow, { capture: true, once: true })
+      setTimeout(() => playerEl.removeEventListener('click', swallow, { capture: true }), 600)
+    }
+    onKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && this.isOpen()) {
+        event.stopPropagation()
+        this.closeMenu()
+        ;(this.el() as HTMLElement | null)?.focus?.()
+      }
+    }
 
     constructor(playerRef: any, options: any) {
       super(playerRef, options)
       this.addClass('vjs-audio-button')
-      this.controlText(t('video.player.audio'))
+      this.addClass('vjs-tracks-button')
+      this.controlText(t('video.player.audioAndSubtitles'))
       this.audioTracks = playerRef.audioTracks?.()
 
       setTimeout(() => {
-        const el = this.el()
+        const el = this.el() as HTMLElement | null
         if (el) {
-          el.innerHTML = `<span class="vjs-icon-placeholder"></span><span class="vjs-control-text">${t('video.player.audio')}</span>`
+          el.innerHTML = `<span class="vjs-icon-placeholder" aria-hidden="true">${TRACKS_ICON}</span><span class="vjs-control-text">${escapeMenuText(t('video.player.audioAndSubtitles'))}</span>`
+          el.setAttribute('aria-haspopup', 'dialog')
+          el.setAttribute('aria-expanded', 'false')
         }
       }, 0)
 
-      if (this.audioTracks) {
-        this.audioTracks.on?.('addtrack', () => {
-          this.buildMenu()
-          updateAudioButtonVisibility()
-        })
-        this.audioTracks.on?.('removetrack', () => {
-          this.buildMenu()
-          updateAudioButtonVisibility()
-        })
-        this.audioTracks.on?.('change', () => {
-          this.updateMenuSelection()
-        })
+      const rebuild = () => {
+        if (this.isOpen()) this.buildMenu()
+        updateAudioButtonVisibility()
       }
+      this.audioTracks?.on?.('addtrack', rebuild)
+      this.audioTracks?.on?.('removetrack', rebuild)
+      this.audioTracks?.on?.('change', () => this.updateMenuSelection())
+      const textTracks = playerRef.textTracks?.()
+      textTracks?.on?.('addtrack', rebuild)
+      textTracks?.on?.('removetrack', rebuild)
+      textTracks?.on?.('change', () => this.updateMenuSelection())
     }
 
-    bindPress(el: Element, handler: (e: Event) => void) {
-      const node = el as HTMLElement
-      node.onclick = (e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        handler(e)
+    isOpen() {
+      return Boolean(this.menu?.classList.contains('vjs-open'))
+    }
+
+    captionTracks() {
+      const tracks = this.player_?.textTracks?.()
+      const list: any[] = []
+      for (let i = 0; i < (tracks?.length || 0); i++) {
+        if (isCaptionTrack(tracks[i])) list.push(tracks[i])
       }
+      return list
+    }
+
+    audioTrackList() {
+      const list: Array<{ track: any, index: number }> = []
+      for (let i = 0; i < (this.audioTracks?.length || 0); i++) {
+        if (this.audioTracks[i]?.kind !== 'metadata') list.push({ track: this.audioTracks[i], index: i })
+      }
+      return list
+    }
+
+    hasChoices() {
+      return this.audioTrackList().length > 1 || this.captionTracks().length > 0
+    }
+
+    item(label: string, onSelect: () => void, dataset: Record<string, string>) {
+      const item = videojs.dom.createEl('button', {
+        className: 'vjs-tracks-item',
+        type: 'button',
+        innerHTML: `<span class="vjs-tracks-check">${CHECK_ICON}</span><span class="vjs-tracks-label">${escapeMenuText(label)}</span>`
+      }) as HTMLButtonElement
+      item.setAttribute('role', 'menuitemradio')
+      Object.assign(item.dataset, dataset)
+      item.onclick = (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onSelect()
+        this.updateMenuSelection()
+      }
+      return item
+    }
+
+    column(kind: string, title: string) {
+      const column = videojs.dom.createEl('section', { className: `vjs-tracks-column vjs-tracks-column-${kind}` }) as HTMLElement
+      const heading = videojs.dom.createEl('h3', { className: 'vjs-tracks-heading', textContent: title }) as HTMLElement
+      const list = videojs.dom.createEl('div', { className: 'vjs-tracks-list' }) as HTMLElement
+      list.setAttribute('role', 'menu')
+      list.setAttribute('aria-label', title)
+      column.append(heading, list)
+      return { column, list }
     }
 
     buildMenu() {
-      if (!this.audioTracks || this.audioTracks.length === 0) return
+      const playerEl = this.player_?.el?.() as HTMLElement | undefined
+      if (!playerEl) return
+      if (!this.menu) {
+        this.menu = videojs.dom.createEl('div', { className: 'vjs-tracks-panel' }) as HTMLElement
+        this.menu.setAttribute('role', 'dialog')
+        this.menu.setAttribute('aria-label', t('video.player.audioAndSubtitles'))
+        // Clicks inside the panel must not reach the player (play/pause).
+        for (const type of ['click', 'pointerdown', 'mousedown', 'touchstart', 'dblclick']) {
+          this.menu.addEventListener(type, (event) => event.stopPropagation())
+        }
+      }
+      if (this.menu.parentElement !== playerEl) playerEl.appendChild(this.menu)
+      this.menu.innerHTML = ''
 
-      if (this.menu) {
-        this.menu.innerHTML = ''
-      } else {
-        this.menu = videojs.dom.createEl('div', {
-          className: 'vjs-audio-menu'
-        })
-        this.el().appendChild(this.menu)
+      const columns = videojs.dom.createEl('div', { className: 'vjs-tracks-columns' }) as HTMLElement
+      const audio = this.audioTrackList()
+      if (audio.length > 1) {
+        const { column, list } = this.column('audio', t('video.player.audio'))
+        for (const { track, index } of audio) {
+          list.appendChild(this.item(getAudioTrackLabel(track, index), () => {
+            for (let j = 0; j < this.audioTracks.length; j++) this.audioTracks[j].enabled = j === index
+            persistSelectedAudioLanguage()
+          }, { audioIndex: String(index) }))
+        }
+        columns.appendChild(column)
       }
 
-      for (let i = 0; i < this.audioTracks.length; i++) {
-        const track = this.audioTracks[i]
-        if (track?.kind === 'metadata') continue
+      const captions = this.captionTracks()
+      if (captions.length) {
+        const { column, list } = this.column('subtitles', t('video.player.subtitles'))
+        list.appendChild(this.item(t('video.player.off'), () => {
+          captions.forEach((track) => { track.mode = 'disabled' })
+        }, { captionIndex: '-1' }))
+        captions.forEach((track, index) => {
+          list.appendChild(this.item(getTextTrackLabel(track, index), () => {
+            captions.forEach((candidate) => { candidate.mode = candidate === track ? 'showing' : 'disabled' })
+            persistSelectedCaptionLanguage()
+          }, { captionIndex: String(index) }))
+        })
+        columns.appendChild(column)
+      }
+      columns.classList.toggle('vjs-tracks-columns-single', columns.children.length < 2)
+      this.menu.appendChild(columns)
 
-        const item = videojs.dom.createEl('button', {
-          className: 'vjs-audio-menu-item',
-          innerHTML: getAudioTrackLabel(track, i),
-          type: 'button'
+      if (styledSubtitles?.available()) {
+        const footer = videojs.dom.createEl('div', { className: 'vjs-tracks-footer' }) as HTMLElement
+        const toggle = videojs.dom.createEl('button', {
+          className: 'vjs-tracks-switch',
+          type: 'button',
+          innerHTML: `<span class="vjs-tracks-switch-label">${escapeMenuText(t('video.player.styledSubtitles'))}<small>${escapeMenuText(t('video.player.styledSubtitlesHint'))}</small></span><span class="vjs-tracks-switch-track" aria-hidden="true"><span></span></span>`
         }) as HTMLButtonElement
-        item.dataset.trackIndex = i.toString()
-
-        this.bindPress(item, () => {
-          const selectedIndex = parseInt(item.dataset.trackIndex || '0')
-          for (let j = 0; j < this.audioTracks.length; j++) {
-            this.audioTracks[j].enabled = j === selectedIndex
-          }
-          persistSelectedAudioLanguage()
+        toggle.setAttribute('role', 'switch')
+        toggle.onclick = (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          styledSubtitles?.setEnabled(!styledSubtitles.enabled())
           this.updateMenuSelection()
-          this.toggleMenu()
-        })
-
-        this.menu.appendChild(item)
+        }
+        footer.appendChild(toggle)
+        this.menu.appendChild(footer)
       }
-
       this.updateMenuSelection()
     }
 
     updateMenuSelection() {
-      if (!this.menu || !this.audioTracks) return
-
-      const items = this.menu.querySelectorAll('.vjs-audio-menu-item')
-      items.forEach((item: any) => {
-        const trackIndex = parseInt(item.dataset.trackIndex || '-1')
-        const track = this.audioTracks[trackIndex]
-        item.classList.toggle('vjs-selected', Boolean(track?.enabled))
+      if (!this.menu) return
+      const captions = this.captionTracks()
+      const showing = captions.findIndex((track) => track.mode === 'showing')
+      this.menu.querySelectorAll<HTMLElement>('.vjs-tracks-item').forEach((item) => {
+        let selected = false
+        if (item.dataset.audioIndex !== undefined) selected = Boolean(this.audioTracks?.[Number(item.dataset.audioIndex)]?.enabled)
+        if (item.dataset.captionIndex !== undefined) selected = Number(item.dataset.captionIndex) === showing
+        item.classList.toggle('vjs-selected', selected)
+        item.setAttribute('aria-checked', String(selected))
       })
+      const toggle = this.menu.querySelector('.vjs-tracks-switch')
+      toggle?.setAttribute('aria-checked', String(Boolean(styledSubtitles?.enabled())))
+    }
+
+    openMenu() {
+      this.buildMenu()
+      if (!this.menu) return
+      this.menu.classList.add('vjs-open')
+      ;(this.el() as HTMLElement | null)?.setAttribute('aria-expanded', 'true')
+      // Start each list at its current choice.
+      this.menu.querySelectorAll<HTMLElement>('.vjs-tracks-list').forEach((list) => {
+        const selected = list.querySelector<HTMLElement>('.vjs-selected')
+        if (selected) list.scrollTop = Math.max(0, selected.offsetTop - list.clientHeight / 2 + selected.offsetHeight / 2)
+      })
+      // Keep the controls up while the panel is open.
+      this.player_?.userActive?.(true)
+      if (this.keepActiveTimer) clearInterval(this.keepActiveTimer)
+      this.keepActiveTimer = setInterval(() => this.player_?.userActive?.(true), 1000)
+      document.addEventListener('pointerdown', this.onOutsidePointerDown, true)
+      document.addEventListener('keydown', this.onKeydown, true)
+    }
+
+    closeMenu() {
+      this.menu?.classList.remove('vjs-open')
+      ;(this.el() as HTMLElement | null)?.setAttribute('aria-expanded', 'false')
+      if (this.keepActiveTimer) clearInterval(this.keepActiveTimer)
+      this.keepActiveTimer = null
+      document.removeEventListener('pointerdown', this.onOutsidePointerDown, true)
+      document.removeEventListener('keydown', this.onKeydown, true)
+    }
+
+    toggleMenu() {
+      if (this.isOpen()) this.closeMenu()
+      else this.openMenu()
     }
 
     handleClick() {
-      if (!this.audioTracks || countSelectableAudioTracks(this.audioTracks) <= 1) return
-
-      if (!this.menu || this.menu.children.length === 0) {
-        this.buildMenu()
-      }
-
+      if (!this.hasChoices()) return
       this.toggleMenu()
     }
 
@@ -1410,14 +1540,14 @@ const createAudioButton = () => {
         event.preventDefault()
         event.stopPropagation()
       }
-
       this.handleClick()
     }
 
-    toggleMenu() {
-      if (this.menu) {
-        this.menu.classList.toggle('vjs-open')
-      }
+    dispose() {
+      this.closeMenu()
+      this.menu?.remove()
+      this.menu = null
+      super.dispose()
     }
   }
 
@@ -1568,41 +1698,18 @@ const loadSyncedPlaybackLanguages = async () => {
   }
 }
 
-// Styled (libass) subtitles, and their on/off item in the desktop captions
-// menu (video.js's own button) next to the tracks.
+// Styled (libass) subtitles; their on/off switch lives in the Audio &
+// subtitles panel and the phone settings sheet.
 const setupStyledSubtitles = () => {
   if (!player || styledSubtitles) return
-  const MenuItem = videojs.getComponent('MenuItem') as any
-  const subsCapsButton = player.controlBar?.getChild?.('SubsCapsButton') as any
   const refreshMenus = () => {
-    subsCapsButton?.update?.()
+    if (audioButton?.isOpen?.()) audioButton.buildMenu?.()
     if (mobileSettingsButton?.menu?.classList?.contains('vjs-open')) mobileSettingsButton.buildMenu?.()
   }
   styledSubtitles = createStyledSubtitles({
     getPlayer: () => player,
     onAvailabilityChange: refreshMenus
   })
-  if (subsCapsButton && typeof subsCapsButton.createItems === 'function') {
-    const createItems = subsCapsButton.createItems.bind(subsCapsButton)
-    subsCapsButton.createItems = (...args: any[]) => {
-      const items = createItems(...args)
-      if (styledSubtitles?.available()) {
-        const styledOn = styledSubtitles.enabled()
-        const item = new MenuItem(player, {
-          label: t(styledOn ? 'video.player.styledSubtitlesOn' : 'video.player.styledSubtitlesOff'),
-          selectable: true,
-          selected: styledOn
-        })
-        item.addClass('vjs-styled-subtitles-menu-item')
-        item.handleClick = () => {
-          styledSubtitles?.setEnabled(!styledOn)
-          refreshMenus()
-        }
-        items.push(item)
-      }
-      return items
-    }
-  }
   player.on('loadedmetadata', () => styledSubtitles?.sync())
   const videoEl = player.tech?.({ IWillNotUseThisInPlugins: true })?.el?.()
   // Picture-in-picture can only show the native captions.
@@ -3051,7 +3158,8 @@ onMounted(async () => {
         playbackRateMenuButton: false,
         chaptersButton: false,
         descriptionsButton: false,
-        subsCapsButton: true,
+        // Subtitles are chosen in the Audio & subtitles panel (AudioButton).
+        subsCapsButton: false,
         audioTrackButton: false,
         liveDisplay: false,
         seekToLive: false,
@@ -4463,18 +4571,219 @@ watch(
 }
 
 :deep(.vjs-audio-button .vjs-icon-placeholder) {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
+}
+
+:deep(.vjs-audio-button .vjs-icon-placeholder svg) {
+  width: 22px;
+  height: 22px;
+}
+
+/* Audio & subtitles panel (AudioButton): two columns above the control bar. */
+:deep(.vjs-tracks-panel) {
+  position: absolute;
+  right: 12px;
+  bottom: 64px;
+  /* Above the skip-intro / next-episode actions (90) and pop-out hint (70). */
+  z-index: 95;
+  display: none;
+  flex-direction: column;
+  width: min(600px, calc(100% - 24px));
+  max-height: calc(100% - 84px);
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 14px;
+  background: rgb(14 14 18 / 0.985);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-family: inherit;
+  text-align: left;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+:deep(.vjs-tracks-panel.vjs-open) {
+  display: flex;
+}
+
+:deep(.vjs-tracks-columns) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+:deep(.vjs-tracks-columns.vjs-tracks-columns-single) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:deep(.vjs-tracks-column) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 8px 10px;
+}
+
+:deep(.vjs-tracks-column + .vjs-tracks-column) {
+  border-left: 1px solid rgb(255 255 255 / 0.08);
+}
+
+:deep(.vjs-tracks-heading) {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+:deep(.vjs-tracks-list) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+
+:deep(.vjs-tracks-item) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.78);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+:deep(.vjs-tracks-item:hover),
+:deep(.vjs-tracks-item:focus-visible) {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  outline: none;
+}
+
+:deep(.vjs-tracks-item.vjs-selected) {
+  color: #fff;
+  font-weight: 700;
+}
+
+:deep(.vjs-tracks-check) {
+  display: inline-flex;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  visibility: hidden;
+  color: rgb(var(--gt-primary-500));
+}
+
+:deep(.vjs-tracks-check svg) {
+  width: 18px;
+  height: 18px;
+}
+
+:deep(.vjs-tracks-item.vjs-selected .vjs-tracks-check) {
+  visibility: visible;
+}
+
+:deep(.vjs-tracks-label) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:deep(.vjs-tracks-footer) {
+  flex: 0 0 auto;
+  padding: 8px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+:deep(.vjs-tracks-switch) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+:deep(.vjs-tracks-switch:hover),
+:deep(.vjs-tracks-switch:focus-visible) {
+  background: rgb(255 255 255 / 0.08);
+  outline: none;
+}
+
+:deep(.vjs-tracks-switch-label small) {
+  display: block;
+  margin-top: 2px;
+  color: rgb(255 255 255 / 0.55);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+:deep(.vjs-tracks-switch-track) {
+  position: relative;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+  transition: background 0.15s ease;
+}
+
+:deep(.vjs-tracks-switch-track span) {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+
+:deep(.vjs-tracks-switch[aria-checked='true'] .vjs-tracks-switch-track) {
+  background: rgb(var(--gt-primary-500));
+}
+
+:deep(.vjs-tracks-switch[aria-checked='true'] .vjs-tracks-switch-track span) {
+  transform: translateX(18px);
+}
+
+@media (max-height: 420px) {
+  :deep(.vjs-tracks-list) {
+    max-height: none;
+  }
 }
 
 :deep(.vjs-audio-button .vjs-control-text) {
   display: none;
 }
 
-:deep(.vjs-quality-menu),
-:deep(.vjs-audio-menu) {
+:deep(.vjs-quality-menu) {
   position: absolute;
   bottom: 35px;
   right: 0;
@@ -4500,13 +4809,11 @@ watch(
 }
 
 
-:deep(.vjs-quality-menu.vjs-open),
-:deep(.vjs-audio-menu.vjs-open) {
+:deep(.vjs-quality-menu.vjs-open) {
   display: block !important;
 }
 
-:deep(.vjs-quality-menu-item),
-:deep(.vjs-audio-menu-item) {
+:deep(.vjs-quality-menu-item) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -4531,19 +4838,16 @@ watch(
   -webkit-appearance: none;
 }
 
-:deep(.vjs-quality-menu-item:last-child),
-:deep(.vjs-audio-menu-item:last-child) {
+:deep(.vjs-quality-menu-item:last-child) {
   border-bottom: none;
 }
 
-:deep(.vjs-quality-menu-item:hover),
-:deep(.vjs-audio-menu-item:hover) {
+:deep(.vjs-quality-menu-item:hover) {
   background-color: rgb(var(--gt-primary-500));
   color: rgb(var(--gt-on-primary));
 }
 
-:deep(.vjs-quality-menu-item.vjs-selected),
-:deep(.vjs-audio-menu-item.vjs-selected) {
+:deep(.vjs-quality-menu-item.vjs-selected) {
   background-color: rgb(var(--gt-primary-500));
   color: rgb(var(--gt-on-primary));
   font-weight: bold;
