@@ -1297,7 +1297,7 @@ const getAudioTrackLabel = (track: any, index: number) => {
 // control bar, plus the styled-subtitles switch. Phone widths use the
 // settings sheet instead. Kept as `AudioButton`/`audioButton` so the track
 // preference, reload and visibility code keeps working.
-const TRACKS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v10h16V7H4Zm2 6h4v2H6v-2Zm6 0h6v2h-6v-2Zm-6-3h8v2H6v-2Zm10 0h2v2h-2v-2Z" fill="currentColor"/></svg>'
+const TRACKS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 0 0-9 9v6.5A2.5 2.5 0 0 0 5.5 21H7a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5v-1a7 7 0 0 1 14 0v1h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1.5a2.5 2.5 0 0 0 2.5-2.5V12a9 9 0 0 0-9-9Z" fill="currentColor"/></svg>'
 const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.2 16.6 4.9 12.3l-1.4 1.4 5.7 5.7L20.5 8.1l-1.4-1.4z" fill="currentColor"/></svg>'
 
 const escapeMenuText = (value: string) => value
@@ -4417,17 +4417,16 @@ watch(
 }
 
 :deep(.vjs-audio-button) {
-  font-size: 11px;
   color: white;
   cursor: pointer;
-  padding: 0 8px;
+  padding: 0 !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
   background-color: transparent !important;
   border: none;
-  width: auto;
+  width: 40px !important;
+  min-width: 40px;
   min-width: 36px;
   touch-action: manipulation;
   line-height: 1;
@@ -5149,9 +5148,9 @@ watch(
   }
 
   :deep(.vjs-audio-button) {
-    width: 38px !important;
+    width: 32px !important;
+    min-width: 32px;
     height: 32px !important;
-    padding: 0 4px !important;
   }
 
   :deep(.vjs-fullscreen-control) {
