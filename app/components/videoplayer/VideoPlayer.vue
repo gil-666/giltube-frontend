@@ -1444,6 +1444,11 @@ let preferredAudioLanguage = process.client ? normalizeTrackLanguage(localStorag
 let preferredCaptionLanguage = process.client ? normalizeTrackLanguage(localStorage.getItem(CAPTION_LANGUAGE_STORAGE_KEY)) : ''
 let applyingTrackPreferences = false
 let trackPreferencesReady = false
+// VHS only fills the quality list (and its manual-selection API) once the
+// default audio playlist has loaded. Switching audio before that disposes the
+// pending loader, so the levels never arrive and the quality selector stays
+// hidden. Hold the preferred-audio switch until the levels (or metadata) are in.
+let audioSwitchReady = false
 let trackPreferenceApplyTimer: ReturnType<typeof setTimeout> | null = null
 let trackPreferenceSaveTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -1452,7 +1457,7 @@ const applyPreferredTrackLanguages = () => {
   applyingTrackPreferences = true
 
   const audioTracks = player.audioTracks?.()
-  if (preferredAudioLanguage && audioTracks?.length) {
+  if (audioSwitchReady && preferredAudioLanguage && audioTracks?.length) {
     const candidates: any[] = []
     for (let i = 0; i < audioTracks.length; i++) {
       if (audioTracks[i]?.kind !== 'metadata') candidates.push(audioTracks[i])
@@ -1490,12 +1495,20 @@ const applyPreferredTrackLanguages = () => {
   mobileSettingsButton?.buildMenu?.()
 }
 
+const markAudioSwitchReady = () => {
+  if (audioSwitchReady) return
+  audioSwitchReady = true
+  scheduleTrackPreferenceApply()
+}
+
 const scheduleTrackPreferenceApply = () => {
   trackPreferencesReady = false
   if (trackPreferenceApplyTimer) clearTimeout(trackPreferenceApplyTimer)
   trackPreferenceApplyTimer = setTimeout(() => {
     applyPreferredTrackLanguages()
-    trackPreferencesReady = true
+    // Until the audio preference has been applied, VHS's own track changes
+    // must not be saved over it.
+    trackPreferencesReady = audioSwitchReady
   }, 100)
 }
 
@@ -3108,6 +3121,7 @@ onMounted(async () => {
       const qualityLevels = player.qualityLevels?.()
       if (qualityLevels) {
         qualityLevels.on('addqualitylevel', updateQualityButtonVisibility)
+        qualityLevels.on('addqualitylevel', markAudioSwitchReady)
         qualityLevels.on('removequalitylevel', updateQualityButtonVisibility)
         qualityLevels.on('change', updateQualityButtonVisibility)
         qualityLevels.on('addqualitylevel', updateMobileSettingsButtonVisibility)
@@ -3151,6 +3165,7 @@ onMounted(async () => {
         updatePictureInPictureSupport()
         nextTick(attachMobilePiPOverlay)
         applyInitialStartTime()
+        audioSwitchReady = true
         scheduleTrackPreferenceApply()
       })
       player.on('fullscreenchange', updateQualityButtonVisibility)
@@ -3305,6 +3320,7 @@ const resetPlayerSourceState = () => {
   adaptiveQualityLockApplied = false
   if (qualityButton) qualityButton.manualSelectionIndex = null
   trackPreferencesReady = false
+  audioSwitchReady = false
   audioButton?.hide?.()
   mobileSettingsButton?.hide?.()
   resetAudioButtonMenu()
@@ -3334,6 +3350,8 @@ const loadPlayerSource = async (src: string, options: { resumeAt?: number, resum
   isPlayingHEVC = Boolean(hevcUrl)
   const target = useHDR ? hdrUrl : (hevcUrl || src)
   setPlayingHDR(useHDR)
+  audioSwitchReady = false
+  trackPreferencesReady = false
   player.src({ src: target, type: inferSourceType(target) })
   scheduleQualityRechecks()
   if (options.resumeAt && options.resumeAt > 0) {
