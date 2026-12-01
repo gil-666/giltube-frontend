@@ -211,6 +211,7 @@ import videojs from 'video.js'
 import 'video.js/dist/video-js.css'
 import 'videojs-contrib-quality-levels'
 import { getMyAccount, updateMyPlaybackLanguages } from '~/app/service/auth'
+import { createStyledSubtitles, type StyledSubtitlesController } from './styledSubtitles'
 
 const { t, locale } = useI18n()
 
@@ -545,6 +546,7 @@ let player: any = null
 let qualityButton: any = null
 let audioButton: any = null
 let mobileSettingsButton: any = null
+let styledSubtitles: StyledSubtitlesController | null = null
 let nextEpisodeButton: any = null
 const DEFAULT_INACTIVITY_TIMEOUT = 3000
 let mobileControlsQuery: MediaQueryList | null = null
@@ -1566,6 +1568,48 @@ const loadSyncedPlaybackLanguages = async () => {
   }
 }
 
+// Styled (libass) subtitles, and their on/off item in the desktop captions
+// menu (video.js's own button) next to the tracks.
+const setupStyledSubtitles = () => {
+  if (!player || styledSubtitles) return
+  const MenuItem = videojs.getComponent('MenuItem') as any
+  const subsCapsButton = player.controlBar?.getChild?.('SubsCapsButton') as any
+  const refreshMenus = () => {
+    subsCapsButton?.update?.()
+    if (mobileSettingsButton?.menu?.classList?.contains('vjs-open')) mobileSettingsButton.buildMenu?.()
+  }
+  styledSubtitles = createStyledSubtitles({
+    getPlayer: () => player,
+    onAvailabilityChange: refreshMenus
+  })
+  if (subsCapsButton && typeof subsCapsButton.createItems === 'function') {
+    const createItems = subsCapsButton.createItems.bind(subsCapsButton)
+    subsCapsButton.createItems = (...args: any[]) => {
+      const items = createItems(...args)
+      if (styledSubtitles?.available()) {
+        const styledOn = styledSubtitles.enabled()
+        const item = new MenuItem(player, {
+          label: t(styledOn ? 'video.player.styledSubtitlesOn' : 'video.player.styledSubtitlesOff'),
+          selectable: true,
+          selected: styledOn
+        })
+        item.addClass('vjs-styled-subtitles-menu-item')
+        item.handleClick = () => {
+          styledSubtitles?.setEnabled(!styledOn)
+          refreshMenus()
+        }
+        items.push(item)
+      }
+      return items
+    }
+  }
+  player.on('loadedmetadata', () => styledSubtitles?.sync())
+  const videoEl = player.tech?.({ IWillNotUseThisInPlugins: true })?.el?.()
+  // Picture-in-picture can only show the native captions.
+  videoEl?.addEventListener?.('enterpictureinpicture', () => styledSubtitles?.sync())
+  videoEl?.addEventListener?.('leavepictureinpicture', () => styledSubtitles?.sync())
+}
+
 const createMobileSettingsButton = () => {
   const Button = videojs.getComponent('Button')
 
@@ -1800,6 +1844,12 @@ const createMobileSettingsButton = () => {
           persistSelectedCaptionLanguage()
         })
       })
+      if (styledSubtitles?.available()) {
+        const styledOn = styledSubtitles.enabled()
+        this.addItem(t(styledOn ? 'video.player.styledSubtitlesOn' : 'video.player.styledSubtitlesOff'), styledOn, () => {
+          styledSubtitles?.setEnabled(!styledOn)
+        }, false)
+      }
       return true
     }
 
@@ -3024,6 +3074,7 @@ onMounted(async () => {
       mobileSettingsButton = player.controlBar.addChild('MobileSettingsButton', {})
       mobileSettingsButton.hide()
       nextEpisodeButton = player.controlBar.addChild('NextEpisodeButton', {})
+      setupStyledSubtitles()
       if (props.hasNextEpisode) {
         nextEpisodeButton.show()
       } else {
@@ -3151,6 +3202,7 @@ onMounted(async () => {
         textTracks.on?.('change', updateResponsiveControls)
         textTracks.on?.('addtrack', scheduleTrackPreferenceApply)
         textTracks.on?.('change', persistSelectedCaptionLanguage)
+        textTracks.on?.('change', () => styledSubtitles?.sync())
       }
 
       player.on('loadedmetadata', updateQualityButtonVisibility)
@@ -3244,6 +3296,8 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  styledSubtitles?.dispose()
+  styledSubtitles = null
   clearQualityRechecks()
   if (versionBadgeTimer) clearTimeout(versionBadgeTimer)
   sourceLoadToken++
@@ -4569,6 +4623,23 @@ watch(
 </style>
 
 <style>
+/* libass draws the showing track (styledSubtitles.ts): hide its native cues. */
+.video-js.giltube-styled-subtitles-active video::cue {
+  color: transparent !important;
+  background: transparent !important;
+  text-shadow: none !important;
+  visibility: hidden;
+}
+
+.video-js.giltube-styled-subtitles-active video::-webkit-media-text-track-container,
+.video-js.giltube-styled-subtitles-active .vjs-text-track-display {
+  display: none !important;
+}
+
+.video-js canvas.JASSUB {
+  z-index: 1;
+}
+
 .video-js .vjs-mobile-settings-button {
   display: none !important;
   position: relative !important;

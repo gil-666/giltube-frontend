@@ -9,6 +9,12 @@ const config = {
   devtools: { enabled: true },
   modules: ['@nuxtjs/tailwindcss', '@vite-pwa/nuxt', '@nuxtjs/i18n'],
   css: ['~/assets/css/theme.css'],
+  vite: {
+    // JASSUB (styled subtitles) loads its worker and WebAssembly relative to
+    // its own module, which dependency pre-bundling would break in dev.
+    optimizeDeps: { exclude: ['jassub'] },
+    worker: { format: 'es' as const },
+  },
   tailwindcss: {
     config: {
       // The module's default globs don't cover app/** (components there are

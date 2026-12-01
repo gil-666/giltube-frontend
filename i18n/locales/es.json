@@ -319,6 +319,8 @@
       "hdr": "HDR",
       "hdrOn": "HDR: activado",
       "hdrOff": "HDR: desactivado",
+      "styledSubtitlesOn": "Subtítulos con estilo: activados",
+      "styledSubtitlesOff": "Subtítulos con estilo: desactivados",
       "off": "Desactivados",
       "play": "Reproducir",
       "pause": "Pausar",

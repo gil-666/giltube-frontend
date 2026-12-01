@@ -319,6 +319,8 @@
       "hdr": "HDR",
       "hdrOn": "HDR: On",
       "hdrOff": "HDR: Off",
+      "styledSubtitlesOn": "Styled subtitles: On",
+      "styledSubtitlesOff": "Styled subtitles: Off",
       "off": "Off",
       "play": "Play",
       "pause": "Pause",
