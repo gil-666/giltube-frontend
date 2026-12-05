@@ -1253,6 +1253,15 @@
     },
     "pageTitle": "Music Catalog - GilTube Admin"
   },
+  "signInGate": {
+    "kicker": "Members only",
+    "videoTitle": "Sign in to watch",
+    "videoBody": "Movies, series and music on GilTube are for registered users. Sign in or create a free account to keep watching.",
+    "musicTitle": "Sign in to listen",
+    "musicBody": "GilTube Music is for registered users. Sign in or create a free account to listen.",
+    "signIn": "Sign in",
+    "notNow": "Not now"
+  },
   "gilflix": {
     "title": "GilFlix",
     "featured": "Featured on GilFlix",

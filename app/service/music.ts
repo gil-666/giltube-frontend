@@ -73,6 +73,8 @@ export interface MusicTrack {
   audio_low_url: string
   audio_medium_url: string
   audio_high_url: string
+  /** Set for guests: audio URLs were left out; they must sign in to listen. */
+  sign_in_required?: boolean
   lyrics?: string
   synced_lyrics?: string
   lyrics_source?: string

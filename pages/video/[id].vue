@@ -25,7 +25,22 @@
     <div class="flex-1 min-w-0">
       <!-- Video Player -->
       <div class="watch-player-shell relative w-full">
+        <!-- GilFlix and Music play only for registered users. -->
+        <div v-if="playbackNeedsAccount" class="watch-sign-in-gate gt-media">
+          <img v-if="video?.thumbnail_url" v-bind="responsiveImage(resolveMediaUrl(video.thumbnail_url), '(min-width: 1024px) 70vw, 100vw')" alt="" class="watch-sign-in-image" decoding="async" />
+          <div class="watch-sign-in-fade" />
+          <div v-if="!accountCheckDone" class="relative h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white/80" />
+          <div v-else class="watch-sign-in-copy">
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary-300">{{ t('signInGate.kicker') }}</p>
+            <h2 class="mt-2 text-2xl font-black sm:text-3xl">{{ t('signInGate.videoTitle') }}</h2>
+            <p class="mt-2 text-sm leading-6 text-zinc-300">{{ t('signInGate.videoBody') }}</p>
+            <NuxtLink :to="signInLink" class="mt-5 inline-flex rounded-lg bg-white px-6 py-3 text-sm font-bold text-zinc-950 transition hover:bg-zinc-200">
+              {{ t('signInGate.signIn') }}
+            </NuxtLink>
+          </div>
+        </div>
         <GilAdsVideoPlayer
+          v-else
           ref="videoPlayerRef"
           :src="videoSrc"
           :status="video?.status"
@@ -1833,6 +1848,24 @@ const { data: video, error: videoLoadError } = await useAsyncData(`video-${id}`,
   prefetchedVideo.value = null
   return prefetched ? Promise.resolve(prefetched) : getVideo(id)
 })
+// GilFlix/Music videos come back without a playback path for guests. The
+// server renders without the viewer's session, so signed-in viewers refetch
+// here; guests get the sign-in panel instead of the player.
+const accountCheckDone = ref(false)
+const playbackNeedsAccount = computed(() => Boolean(video.value?.sign_in_required))
+const signInLink = computed(() => localePath(`/login?redirect=${encodeURIComponent(route.fullPath)}`))
+onMounted(async () => {
+  if (video.value?.sign_in_required && localStorage.getItem('session_token')) {
+    try {
+      const fresh = await getVideo(id)
+      if (fresh) video.value = fresh
+    } catch (err) {
+      console.error('Failed to reload video with session:', err)
+    }
+  }
+  accountCheckDone.value = true
+})
+
 const videoNotFound = computed(() => {
   const loadError = videoLoadError.value as any
   const status = Number(loadError?.statusCode || loadError?.response?.status || 0)
@@ -2839,6 +2872,41 @@ const handleVideoEnded = async () => {
 </script>
 
 <style scoped>
+.watch-sign-in-gate {
+  position: relative;
+  display: flex;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: rgb(var(--gt-zinc-900));
+  color: white;
+}
+
+.watch-sign-in-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(2px) brightness(0.45);
+  transform: scale(1.03);
+}
+
+.watch-sign-in-fade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.75));
+}
+
+.watch-sign-in-copy {
+  position: relative;
+  max-width: 28rem;
+  padding: 1.5rem;
+  text-align: center;
+}
 .watch-lockup {
   display: flex;
   align-items: center;

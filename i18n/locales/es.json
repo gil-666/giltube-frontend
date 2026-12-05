@@ -1253,6 +1253,15 @@
     },
     "pageTitle": "Catálogo de música - Administración de GilTube"
   },
+  "signInGate": {
+    "kicker": "Solo para miembros",
+    "videoTitle": "Inicia sesión para ver",
+    "videoBody": "Las películas, series y música de GilTube son para usuarios registrados. Inicia sesión o crea una cuenta gratis para seguir viendo.",
+    "musicTitle": "Inicia sesión para escuchar",
+    "musicBody": "GilTube Music es para usuarios registrados. Inicia sesión o crea una cuenta gratis para escuchar.",
+    "signIn": "Iniciar sesión",
+    "notNow": "Ahora no"
+  },
   "gilflix": {
     "title": "GilFlix",
     "featured": "Destacado en GilFlix",

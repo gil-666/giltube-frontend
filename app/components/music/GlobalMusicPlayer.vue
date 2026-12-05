@@ -241,6 +241,20 @@
         </div>
       </Transition>
     </Teleport>
+
+    <Teleport to="body">
+      <div v-if="signInPromptOpen" class="music-sign-in-backdrop" role="dialog" aria-modal="true" :aria-label="t('signInGate.musicTitle')" @click.self="signInPromptOpen = false">
+        <section class="music-sign-in-dialog">
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary-300">{{ t('signInGate.kicker') }}</p>
+          <h2 class="mt-2 text-2xl font-black text-white">{{ t('signInGate.musicTitle') }}</h2>
+          <p class="mt-2 text-sm leading-6 text-zinc-300">{{ t('signInGate.musicBody') }}</p>
+          <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" class="rounded-lg px-4 py-2.5 text-sm font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white" @click="signInPromptOpen = false">{{ t('signInGate.notNow') }}</button>
+            <NuxtLink :to="signInLink" class="rounded-lg bg-white px-5 py-2.5 text-center text-sm font-bold text-zinc-950 transition hover:bg-zinc-200" @click="signInPromptOpen = false">{{ t('signInGate.signIn') }}</NuxtLink>
+          </div>
+        </section>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -251,7 +265,7 @@ import { useMusicPlayer } from '~/app/composables/useMusicPlayer'
 import type { MusicPanelView } from '~/app/composables/useMusicPlayer'
 import { getMyAccount } from '~/app/service/auth'
 import type { MusicQuality } from '~/app/service/auth'
-import { trackArtistCredit, type MusicTrack } from '~/app/service/music'
+import { getMusicTrack, trackArtistCredit, type MusicTrack } from '~/app/service/music'
 import { imageVariantSrcset, imageVariantUrl, resolveMediaUrl } from '~/app/utils/media'
 import hiResAudioLogo from '~/assets/hi-res-audio.png'
 
@@ -312,7 +326,53 @@ const automaticQuality = (): MusicQuality => {
   return 'high'
 }
 
-const losslessStreamUrl = (track: MusicTrack) => `/api/v1/music/audio/${track.id}/master`
+// GilTube Music plays only for registered users. Track lists the server
+// rendered (or a guest fetched) come without audio URLs and with
+// sign_in_required; signed-in listeners refetch the track, guests are asked
+// to sign in.
+const accountTracks = ref<Record<string, MusicTrack>>({})
+const signInPromptOpen = ref(false)
+const lastLoadAutoplay = ref(false)
+const playableTrack = computed<MusicTrack | null>(() => {
+  const track = currentTrack.value
+  return track ? accountTracks.value[track.id] || track : null
+})
+const sessionToken = () => (import.meta.client ? localStorage.getItem('session_token') || '' : '')
+const signInLink = computed(() => {
+  const path = import.meta.client ? `${window.location.pathname}${window.location.search}` : '/music'
+  return localePath(`/login?redirect=${encodeURIComponent(path)}`)
+})
+
+const ensurePlayableTrack = async (track: MusicTrack | null) => {
+  if (!track?.sign_in_required || accountTracks.value[track.id]) return
+  if (!sessionToken()) {
+    audioElement.value?.pause()
+    state.value.playing = false
+    signInPromptOpen.value = true
+    return
+  }
+  try {
+    const { track: fresh } = await getMusicTrack(track.slug)
+    if (fresh?.sign_in_required) {
+      // The saved session has expired.
+      audioElement.value?.pause()
+      state.value.playing = false
+      signInPromptOpen.value = true
+      return
+    }
+    accountTracks.value = { ...accountTracks.value, [track.id]: { ...track, ...fresh } }
+    if (currentTrack.value?.id === track.id) await loadCurrentAudio(lastLoadAutoplay.value)
+  } catch (err) {
+    console.error('Failed to load track audio:', err)
+  }
+}
+
+// The lossless master streams through the API, which checks the session;
+// <audio> cannot send headers, so the token rides in the query.
+const losslessStreamUrl = (track: MusicTrack) => {
+  const token = sessionToken()
+  return `/api/v1/music/audio/${track.id}/master${token ? `?session_token=${encodeURIComponent(token)}` : ''}`
+}
 
 const trackSourceForQuality = (track: MusicTrack, quality: MusicQuality) => {
   const selected = quality === 'auto' ? automaticQuality() : quality
@@ -333,14 +393,14 @@ const trackSourceForQuality = (track: MusicTrack, quality: MusicQuality) => {
 
 const selectedAudioURL = computed(() => {
   networkRevision.value
-  return currentTrack.value ? trackSourceForQuality(currentTrack.value, musicQuality.value) : ''
+  return playableTrack.value && !playableTrack.value.sign_in_required ? trackSourceForQuality(playableTrack.value, musicQuality.value) : ''
 })
 const isPlayingLossless = computed(() => Boolean(
   musicQualityReady.value
   &&
-  currentTrack.value?.audio_lossless
-  && currentTrack.value.audio_url
-  && selectedAudioURL.value === losslessStreamUrl(currentTrack.value)
+  playableTrack.value?.audio_lossless
+  && playableTrack.value.audio_url
+  && selectedAudioURL.value === losslessStreamUrl(playableTrack.value)
   && !sourceFallback.value,
 ))
 const coverArtStyle = computed(() => ({
@@ -570,7 +630,8 @@ const onAudioError = async () => {
     audioLoading.value = false
     return
   }
-  if (selectedAudioURL.value !== losslessStreamUrl(currentTrack.value) || !currentTrack.value.audio_high_url) {
+  const track = playableTrack.value || currentTrack.value
+  if (selectedAudioURL.value !== losslessStreamUrl(track) || !track.audio_high_url) {
     audioLoading.value = false
     return
   }
@@ -635,6 +696,11 @@ const onEnded = () => {
 
 const togglePlayback = async () => {
   if (!audioElement.value) return
+  if (audioElement.value.paused && playableTrack.value?.sign_in_required) {
+    lastLoadAutoplay.value = true
+    await ensurePlayableTrack(currentTrack.value)
+    return
+  }
   if (audioElement.value.paused) {
     try {
       await audioElement.value.play()
@@ -808,8 +874,22 @@ const handleCommand = async (event: Event) => {
     return
   }
   if (!audioElement.value) return
-  if (command.type === 'load') await loadCurrentAudio(Boolean(command.autoplay))
-  if (command.type === 'play') await audioElement.value.play()
+  if (command.type === 'load') {
+    lastLoadAutoplay.value = Boolean(command.autoplay)
+    if (playableTrack.value?.sign_in_required) {
+      await ensurePlayableTrack(currentTrack.value)
+      return
+    }
+    await loadCurrentAudio(Boolean(command.autoplay))
+  }
+  if (command.type === 'play') {
+    if (playableTrack.value?.sign_in_required) {
+      lastLoadAutoplay.value = true
+      await ensurePlayableTrack(currentTrack.value)
+    } else {
+      await audioElement.value.play()
+    }
+  }
   if (command.type === 'pause') audioElement.value.pause()
   if (command.type === 'toggle') await togglePlayback()
   if (command.type === 'next') playNext()
@@ -829,8 +909,9 @@ const formatTime = (value: number) => {
   return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
-watch(currentTrack, () => {
+watch(currentTrack, (track) => {
   sourceFallback.value = false
+  if (track?.sign_in_required && !accountTracks.value[track.id]) ensurePlayableTrack(track)
   if (!hasLyrics.value && state.value.panelView === 'lyrics') state.value.panelView = 'queue'
   resetCoverTilt()
   updateMediaMetadata()
@@ -932,6 +1013,28 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.music-sign-in-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 0.65);
+  backdrop-filter: blur(6px);
+}
+
+.music-sign-in-dialog {
+  width: 100%;
+  max-width: 26rem;
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: rgb(var(--gt-zinc-950));
+  padding: 1.5rem;
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.6);
+}
+
 .global-music-player {
   position: fixed;
   z-index: 68;
