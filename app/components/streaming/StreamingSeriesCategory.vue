@@ -12,10 +12,15 @@
     :featured-items="featuredItems"
     :active-featured-index="activeFeaturedIndex"
     :selected-item="selectedDisplaySeries"
+    :modal-only="modalOnly"
     @open="openSeriesModal"
     @close="closeSeriesModal"
     @feature="setFeaturedIndex"
   >
+    <template #nav>
+      <GilflixNav />
+    </template>
+
     <template #modal-actions="{ item }">
       <button
         type="button"
@@ -209,12 +214,14 @@ import { localizeLanguageName } from '~/app/utils/trackLabels'
 import { computed, defineComponent, h, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StreamingCategory from './StreamingCategory.vue'
+import GilflixNav from './GilflixNav.vue'
 import StreamingSynopsis from './StreamingSynopsis.vue'
 import { getSeriesCached, getSeriesWatchProgress, listSeriesCached, peekCachedSeriesList } from '~/app/service/series'
 import { getWatchProgressMap } from '~/app/service/videos'
 import { resolveMediaUrl, responsiveImage } from '~/app/utils/media'
 import { createWatchParty, getWatchPartySavedProgress } from '~/app/service/watchParties'
 import { useMetaTags } from '~/app/composables/useMetaTags'
+import { useGilflixMetaTags } from '~/app/composables/useGilflixMetaTags'
 
 const route = useRoute()
 const router = useRouter()
@@ -222,6 +229,8 @@ const localePath = useLocalePath()
 const { t, locale } = useI18n()
 const props = defineProps({
   initialSeries: { type: Object, default: null },
+  // Mounted by the combined GilFlix page just for the detail panel.
+  modalOnly: { type: Boolean, default: false },
 })
 const catalogLoading = ref(true)
 const detailLoadingId = ref('')
@@ -283,7 +292,7 @@ const getSeriesImage = (series, type) => {
 
 const seriesWatchLink = (series, index = 0) => {
   const episode = series?.episodes?.[index] || series?.first_episode
-  if (!episode) return localePath('/category/series')
+  if (!episode) return localePath('/gilflix/series')
   return localePath(`/video/${episode.video_id}?series_id=${series.id}&index=${index}`)
 }
 
@@ -506,13 +515,17 @@ const stopFeaturedHeroTimer = () => {
 
 const startFeaturedHeroTimer = () => {
   stopFeaturedHeroTimer()
-  if (featuredItems.value.length <= 1) return
+  if (props.modalOnly || featuredItems.value.length <= 1) return
   featuredHeroTimer = setInterval(() => {
     activeFeaturedIndex.value = (activeFeaturedIndex.value + 1) % featuredItems.value.length
   }, 7000)
 }
 
 const updateMetaTags = () => {
+  if (props.modalOnly && !selectedSeries.value) {
+    useGilflixMetaTags(t, route.fullPath)
+    return
+  }
   const series = selectedSeries.value || featuredItems.value[0]
   useMetaTags({
     title: series?.title ? `${series.title} - ${t('seriesCategory.title')} - GilTube` : `${t('seriesCategory.title')} - GilTube`,
@@ -644,6 +657,18 @@ onUnmounted(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('popstate', syncSeriesModalFromUrl)
   }
+})
+
+const displaySeriesList = computed(() => allSeries.value.map(toDisplaySeries))
+const displayFeaturedSeries = computed(() => featuredItems.value.map(toDisplaySeries).filter(Boolean))
+
+defineExpose({
+  displaySeries: displaySeriesList,
+  displayGroups,
+  featuredItems: displayFeaturedSeries,
+  loading,
+  error,
+  open: (series) => openSeriesModal(series),
 })
 
 const EpisodeThumb = defineComponent({

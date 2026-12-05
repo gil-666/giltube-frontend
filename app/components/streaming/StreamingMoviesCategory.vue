@@ -12,10 +12,15 @@
     :featured-items="featuredItems"
     :active-featured-index="activeFeaturedIndex"
     :selected-item="selectedMovie"
+    :modal-only="modalOnly"
     @open="openMovieModal"
     @close="closeMovieModal"
     @feature="setFeaturedIndex"
   >
+    <template #nav>
+      <GilflixNav />
+    </template>
+
     <template #modal-actions="{ item }">
       <button
         type="button"
@@ -128,6 +133,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StreamingCategory from './StreamingCategory.vue'
 import StreamingSynopsis from './StreamingSynopsis.vue'
+import GilflixNav from './GilflixNav.vue'
 import { getWatchProgressMap } from '~/app/service/videos'
 import { createWatchParty, getWatchPartySavedProgress } from '~/app/service/watchParties'
 import { GILTUBE_MOVIES_CHANNEL_ID, getMovieCached, listMoviesCached, peekCachedMovies } from '~/app/service/movies'
@@ -135,6 +141,7 @@ import { getTimeAgo } from '~/app/utils/time'
 import { formatViews } from '~/app/utils/format'
 import { resolveMediaUrl, responsiveImage } from '~/app/utils/media'
 import { useMetaTags } from '~/app/composables/useMetaTags'
+import { useGilflixMetaTags } from '~/app/composables/useGilflixMetaTags'
 
 const route = useRoute()
 const router = useRouter()
@@ -142,6 +149,8 @@ const localePath = useLocalePath()
 const { t, locale } = useI18n()
 const props = defineProps({
   initialMovie: { type: Object, default: null },
+  // Mounted by the combined GilFlix page just for the detail panel.
+  modalOnly: { type: Boolean, default: false },
 })
 const error = ref('')
 const catalogLoading = ref(true)
@@ -405,7 +414,7 @@ const stopFeaturedHeroTimer = () => {
 
 const startFeaturedHeroTimer = () => {
   stopFeaturedHeroTimer()
-  if (featuredItems.value.length <= 1) return
+  if (props.modalOnly || featuredItems.value.length <= 1) return
   featuredHeroTimer = setInterval(() => {
     activeFeaturedIndex.value = (activeFeaturedIndex.value + 1) % featuredItems.value.length
   }, 7000)
@@ -428,6 +437,10 @@ const loadMovieProgress = async (items = movies.value) => {
 }
 
 const updateMetaTags = () => {
+  if (props.modalOnly && !selectedMovie.value) {
+    useGilflixMetaTags(t, route.fullPath)
+    return
+  }
   const movie = selectedMovie.value || featuredItem.value
   useMetaTags({
     title: movie?.title ? `${movie.title} - ${t('moviesCategory.title')} - GilTube` : `${t('moviesCategory.title')} - GilTube`,
@@ -521,6 +534,14 @@ onUnmounted(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('popstate', syncMovieModalFromUrl)
   }
+})
+
+defineExpose({
+  displayMovies,
+  featuredItems,
+  loading,
+  error,
+  open: (movie) => openMovieModal(movie),
 })
 </script>
 

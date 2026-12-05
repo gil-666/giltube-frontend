@@ -1,8 +1,5 @@
 <template>
-  <StreamingSeriesCategory v-if="isSeriesCategory" :initial-series="ssrSeriesMeta" />
-  <StreamingMoviesCategory v-else-if="isMoviesCategory" :initial-movie="ssrMovieMeta" />
-
-  <main v-else class="flex-1">
+  <main class="flex-1">
     <div class="p-6">
       <h1 class="mb-6 text-2xl font-semibold tracking-tight">{{ categoryName }}</h1>
 
@@ -53,8 +50,6 @@
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import StreamingSeriesCategory from '~/app/components/streaming/StreamingSeriesCategory.vue'
-import StreamingMoviesCategory from '~/app/components/streaming/StreamingMoviesCategory.vue'
 import AvatarFallback from '~/app/components/AvatarFallback.vue'
 import { formatVideoDuration, getTimeAgo } from '~/app/utils/time'
 import { formatViews } from '~/app/utils/format'
@@ -62,10 +57,19 @@ import { isVideo4K, isVideo8K, resolveMediaUrl, responsiveImage } from '~/app/ut
 import { useMetaTags } from '~/app/composables/useMetaTags'
 import VerifiedBadge from '~/app/components/VerifiedBadge.vue'
 import { getWatchProgressMap } from '~/app/service/videos'
-import { getSeries } from '~/app/service/series'
-import { getMovie } from '~/app/service/movies'
 import { useI18n } from 'vue-i18n'
 import { useLocalePath } from '#i18n'
+
+// Movies and series moved into GilFlix; keep old links (and the backend's
+// featured-item target URLs) working.
+definePageMeta({
+  middleware: [(to) => {
+    const slug = String(to.params.slug || '')
+    if (slug !== 'movies' && slug !== 'series') return
+    const localePrefix = /^\/es(?:\/|$)/.test(to.path) ? '/es' : ''
+    return navigateTo({ path: `${localePrefix}/gilflix/${slug}`, query: to.query, hash: to.hash }, { replace: true, redirectCode: 301 })
+  }],
+})
 
 const route = useRoute()
 const { t } = useI18n()
@@ -82,72 +86,11 @@ const sentinelElement = ref(null)
 const videoProgressById = ref({})
 let intersectionObserver = null
 
-const isSeriesCategory = computed(() => route.params.slug === 'series')
-const isMoviesCategory = computed(() => route.params.slug === 'movies')
-
-const normalizeSeriesDetail = (data) => {
-  if (!data) return null
-  if (!data.series) return data
-  return {
-    ...data.series,
-    episodes: data.episodes || data.series.episodes || [],
-  }
-}
-
 const withBaseUrl = (url) => {
   return resolveMediaUrl(url)
 }
 
 const getThumbnailUrl = (video) => withBaseUrl(video?.thumbnail_url || '/videos/placeholder-thumbnail.jpg')
-
-const getSeriesImage = (series, type = 'backdrop') => {
-  const preferred = type === 'backdrop' ? series?.backdrop_url : series?.poster_url
-  if (preferred) return preferred
-  const firstEpisode = series?.first_episode || series?.episodes?.[0]
-  return firstEpisode?.video?.thumbnail_url || ''
-}
-
-const { data: ssrSeriesMeta } = await useAsyncData(
-  `category-series-social-${route.query.series_id || 'none'}`,
-  async () => {
-    if (route.params.slug !== 'series') return null
-    // Only needed for SSR social meta; on client navigation the streaming
-    // component fetches the detail itself without blocking the route change.
-    if (import.meta.client) return null
-    const seriesId = typeof route.query.series_id === 'string' ? route.query.series_id : ''
-    if (!seriesId) return null
-    try {
-      return normalizeSeriesDetail(await getSeries(seriesId))
-    } catch {
-      return null
-    }
-  },
-  { default: () => null, lazy: true }
-)
-
-const normalizeMovieDetail = (data) => {
-  if (!data) return null
-  if (!data.movie) return data
-  return data.movie
-}
-
-const { data: ssrMovieMeta } = await useAsyncData(
-  `category-movie-social-${route.query.movie_id || 'none'}`,
-  async () => {
-    if (route.params.slug !== 'movies') return null
-    // Only needed for SSR social meta; on client navigation the streaming
-    // component fetches the detail itself without blocking the route change.
-    if (import.meta.client) return null
-    const movieId = typeof route.query.movie_id === 'string' ? route.query.movie_id : ''
-    if (!movieId) return null
-    try {
-      return normalizeMovieDetail(await getMovie(movieId))
-    } catch {
-      return null
-    }
-  },
-  { default: () => null, lazy: true }
-)
 
 const watchProgressPercent = (progress) => {
   const position = Number(progress?.position_seconds || 0)
@@ -175,54 +118,6 @@ const loadProgressForVideos = async (videoIds) => {
 }
 
 const updateMetaTags = () => {
-  if (isSeriesCategory.value) {
-    const series = ssrSeriesMeta.value
-    if (series?.title) {
-      useMetaTags({
-        title: `${series.title} - ${t('seriesCategory.title')} - GilTube`,
-        description: series.synopsis || t('seriesCategory.synopsisFallback'),
-        image: getSeriesImage(series, 'backdrop') || getSeriesImage(series, 'poster'),
-        url: route.fullPath,
-        type: 'video.tv_show',
-        twitterCard: 'summary_large_image',
-      })
-      return
-    }
-
-    useMetaTags({
-      title: `${t('seriesCategory.title')} - GilTube`,
-      description: t('seriesCategory.metaDescription'),
-      url: route.fullPath,
-      type: 'website',
-      twitterCard: 'summary_large_image',
-    })
-    return
-  }
-
-  if (isMoviesCategory.value) {
-    const movie = ssrMovieMeta.value
-    if (movie?.title) {
-      useMetaTags({
-        title: `${movie.title} - ${t('moviesCategory.title')} - GilTube`,
-        description: movie.synopsis || t('moviesCategory.synopsisFallback'),
-        image: getThumbnailUrl({ thumbnail_url: movie.backdrop_url || movie.poster_url || movie.video?.thumbnail_url }),
-        url: route.fullPath,
-        type: 'video.movie',
-        twitterCard: 'summary_large_image',
-      })
-      return
-    }
-
-    useMetaTags({
-      title: `${t('moviesCategory.title')} - GilTube`,
-      description: t('moviesCategory.metaDescription'),
-      url: route.fullPath,
-      type: 'website',
-      twitterCard: 'summary_large_image',
-    })
-    return
-  }
-
   const name = categoryName.value || String(route.params.slug || '')
   useMetaTags({
     title: `${name} ${t('categoryPage.metaTitleSuffix')}`,
@@ -234,7 +129,7 @@ const updateMetaTags = () => {
 updateMetaTags()
 
 const loadMoreVideos = async () => {
-  if (isLoading.value || !hasMore.value || isSeriesCategory.value || isMoviesCategory.value) return
+  if (isLoading.value || !hasMore.value) return
   isLoading.value = true
 
   try {
@@ -264,7 +159,7 @@ const resetPagination = () => {
 
 const setupIntersectionObserver = () => {
   if (intersectionObserver) intersectionObserver.disconnect()
-  if (!sentinelElement.value || isSeriesCategory.value || isMoviesCategory.value) return
+  if (!sentinelElement.value) return
 
   intersectionObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
@@ -304,7 +199,6 @@ const loadCategoryMetadata = () => {
 
 onMounted(async () => {
   resetPagination()
-  if (isSeriesCategory.value || isMoviesCategory.value) return
   loadCategoryMetadata()
   updateMetaTags()
   await loadMoreVideos()
@@ -315,7 +209,6 @@ onMounted(async () => {
 watch(() => route.params.slug, async () => {
   if (intersectionObserver) intersectionObserver.disconnect()
   resetPagination()
-  if (isSeriesCategory.value || isMoviesCategory.value) return
   loadCategoryMetadata()
   updateMetaTags()
   await loadMoreVideos()

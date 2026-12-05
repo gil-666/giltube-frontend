@@ -474,7 +474,7 @@
               <h2 class="mt-1 text-lg font-semibold text-white">{{ currentSeriesEpisode.title }}</h2>
               <p class="mt-1.5 line-clamp-3 text-sm leading-6 text-zinc-400">{{ currentSeriesEpisode.description }}</p>
               <NuxtLink
-                :to="localePath(`/category/series?series_id=${currentSeries.id}`)"
+                :to="localePath(`/gilflix/series?series_id=${currentSeries.id}`)"
                 class="watch-pill watch-pill--primary mt-4"
               >
                 {{ t('watchPage.viewSeries') }}
@@ -524,7 +524,7 @@
               <h2 class="mt-1 text-lg font-semibold text-white">{{ currentMovie.title }}</h2>
               <p class="mt-1.5 line-clamp-3 text-sm leading-6 text-zinc-400">{{ currentMovie.synopsis || video?.description }}</p>
               <NuxtLink
-                :to="localePath(`/category/movies?movie_id=${currentMovie.id}`)"
+                :to="localePath(`/gilflix/movies?movie_id=${currentMovie.id}`)"
                 class="watch-pill watch-pill--primary mt-4"
               >
                 {{ t('watchPage.viewMovie') }}
@@ -1460,7 +1460,7 @@ const toRelatedMediaItem = (media: any) => {
     title: media.title,
     thumbnail_url: media.backdrop_url || media.poster_url,
     meta: details.join(' · '),
-    href: isSeries ? `/category/series?series_id=${media.id}` : `/category/movies?movie_id=${media.id}`,
+    href: isSeries ? `/gilflix/series?series_id=${media.id}` : `/gilflix/movies?movie_id=${media.id}`,
   }
 }
 
@@ -1623,7 +1623,7 @@ const isQueuePlayback = computed(() => isPlayingFromPlaylist.value || isPlayingF
 const hasNextQueueVideo = computed(() => isQueuePlayback.value && currentVideoIndex.value < playlistVideos.value.length - 1)
 const queueHeading = computed(() => isPlayingFromSeries.value ? 'Playing series' : t('playlists.playingFrom'))
 const queueSourceLink = computed(() => {
-  if (isPlayingFromSeries.value) return localePath('/category/series')
+  if (isPlayingFromSeries.value) return localePath('/gilflix/series')
   return localePath(`/playlists/${currentPlaylistId.value}`)
 })
 // Only the feature itself gets the rating card, never its trailer.

@@ -64,7 +64,8 @@
     "music": "Música",
     "importFromYouTube": "Importar de YouTube",
     "geels": "Geels",
-    "createGeel": "Crear un Geel"
+    "createGeel": "Crear un Geel",
+    "gilflix": "GilFlix"
   },
   "home": {
     "title": "Inicio",
@@ -1251,6 +1252,23 @@
       "confirmation": "confirmación del lanzamiento"
     },
     "pageTitle": "Catálogo de música - Administración de GilTube"
+  },
+  "gilflix": {
+    "title": "GilFlix",
+    "featured": "Destacado en GilFlix",
+    "details": "Detalles",
+    "empty": "Todavía no hay nada para ver aquí.",
+    "metaDescription": "Películas y series en GilTube, todo en un solo lugar.",
+    "tabs": {
+      "all": "Inicio",
+      "movies": "Películas",
+      "series": "Series"
+    },
+    "rows": {
+      "continueWatching": "Seguir viendo",
+      "movies": "Películas",
+      "series": "Series"
+    }
   },
   "moviesCategory": {
     "title": "Películas",

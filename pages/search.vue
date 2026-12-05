@@ -59,7 +59,7 @@
                     <NuxtLink
                         v-for="movie in movies"
                         :key="`movie-${movie.id}`"
-                        :to="localePath(`/category/movies?movie_id=${movie.id}`)"
+                        :to="localePath(`/gilflix/movies?movie_id=${movie.id}`)"
                         class="motion-card group block"
                     >
                         <div class="search-thumb relative aspect-video overflow-hidden rounded-xl bg-zinc-900">
@@ -93,7 +93,7 @@
                     <NuxtLink
                         v-for="series in seriesResults"
                         :key="`series-${series.id}`"
-                        :to="localePath(`/category/series?series_id=${series.id}`)"
+                        :to="localePath(`/gilflix/series?series_id=${series.id}`)"
                         class="motion-card group block"
                     >
                         <div class="search-thumb relative aspect-video overflow-hidden rounded-xl bg-zinc-900">

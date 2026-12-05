@@ -125,7 +125,7 @@
         <HomePromoSlot placement="after-continue" />
 
         <section v-if="moviesHomeLoading || homeMovies.length > 0">
-          <ShelfHeader :title="t('home.movies')" :href="localePath('/category/movies')" carousel="movies" :disabled="moviesHomeLoading" />
+          <ShelfHeader :title="t('home.movies')" :href="localePath('/gilflix/movies')" carousel="movies" :disabled="moviesHomeLoading" />
           <div v-if="moviesHomeLoading" class="homepage-carousel overflow-hidden" aria-hidden="true">
             <div v-for="n in 8" :key="n" class="homepage-carousel-item homepage-carousel-item--poster">
               <div class="aspect-[2/3] w-full animate-pulse rounded-xl bg-white/[0.06]" />
@@ -141,7 +141,7 @@
         <HomePromoSlot placement="after-movies" />
 
         <section v-if="seriesHomeLoading || homeSeries.length > 0">
-          <ShelfHeader :title="t('home.series')" :href="localePath('/category/series')" carousel="series" :disabled="seriesHomeLoading" />
+          <ShelfHeader :title="t('home.series')" :href="localePath('/gilflix/series')" carousel="series" :disabled="seriesHomeLoading" />
           <div v-if="seriesHomeLoading" class="homepage-carousel overflow-hidden" aria-hidden="true">
             <div v-for="n in 8" :key="n" class="homepage-carousel-item homepage-carousel-item--poster">
               <div class="aspect-[2/3] w-full animate-pulse rounded-xl bg-white/[0.06]" />
@@ -537,7 +537,7 @@ const toHomeMovie = (movie) => ({
     movie.release_year ? String(movie.release_year) : '',
     movieDurationLabel(movie.video),
   ].filter(Boolean).join(' • ') || t('home.movieLabel'),
-  href: localePath(`/category/movies?movie_id=${movie.id}`),
+  href: localePath(`/gilflix/movies?movie_id=${movie.id}`),
   prefetch: () => prefetchMovie(movie.id),
   imageUrl: movie.backdrop_url || movie.poster_url || movie.video?.thumbnail_url,
 })
@@ -546,7 +546,7 @@ const toHomeSeries = (series) => ({
   id: series.id,
   title: series.title,
   meta: t('home.seriesMeta', { seasons: series.seasons || 1, episodes: series.episode_count || 0 }),
-  href: localePath(`/category/series?series_id=${series.id}`),
+  href: localePath(`/gilflix/series?series_id=${series.id}`),
   prefetch: () => prefetchSeries(series.id),
   imageUrl: series.backdrop_url || series.poster_url || series.first_episode?.video?.thumbnail_url,
 })

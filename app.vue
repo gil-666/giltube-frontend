@@ -1612,8 +1612,8 @@ const suggestionMeta = (item) => {
 }
 const suggestionPath = (item) => {
   if (item?.type === 'term') return `/search?q=${encodeURIComponent(item.title || item.id || searchQuery.value.trim())}`
-  if (item?.type === 'movie') return `/category/movies?movie_id=${encodeURIComponent(item.id)}`
-  if (item?.type === 'series') return `/category/series?series_id=${encodeURIComponent(item.id)}`
+  if (item?.type === 'movie') return `/gilflix/movies?movie_id=${encodeURIComponent(item.id)}`
+  if (item?.type === 'series') return `/gilflix/series?series_id=${encodeURIComponent(item.id)}`
   if (item?.type === 'channel') return `/channel/${item.id}`
   return `/video/${item.id}`
 }
@@ -1892,8 +1892,7 @@ const applyDefaultChannelSelection = (channelList = [], defaultChannelID = '') =
 const navIcons = {
   home: 'M3.75 10.5 12 3.75l8.25 6.75V19.5a.75.75 0 0 1-.75.75h-4.5v-6h-6v6h-4.5a.75.75 0 0 1-.75-.75V10.5Z',
   geels: 'M8.25 2.75h7.5a2.25 2.25 0 0 1 2.25 2.25v14a2.25 2.25 0 0 1-2.25 2.25h-7.5A2.25 2.25 0 0 1 6 19V5a2.25 2.25 0 0 1 2.25-2.25ZM10.5 9.25v5.5L15 12l-4.5-2.75Z',
-  movies: 'M4.5 5.25h15a.75.75 0 0 1 .75.75v12a.75.75 0 0 1-.75.75h-15a.75.75 0 0 1-.75-.75V6a.75.75 0 0 1 .75-.75ZM8.25 5.25v13.5M15.75 5.25v13.5M3.75 9.75h4.5M3.75 14.25h4.5M15.75 9.75h4.5M15.75 14.25h4.5',
-  series: 'M3.75 7.5h16.5v11.25H3.75V7.5ZM8.25 3.75 12 7.5l3.75-3.75',
+  gilflix: 'M4.5 5.25h15a.75.75 0 0 1 .75.75v12a.75.75 0 0 1-.75.75h-15a.75.75 0 0 1-.75-.75V6a.75.75 0 0 1 .75-.75ZM8.25 5.25v13.5M15.75 5.25v13.5M3.75 9.75h4.5M3.75 14.25h4.5M15.75 9.75h4.5M15.75 14.25h4.5',
   music: 'M9 18V5.25l10.5-1.5V16.5M9 18a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm10.5-1.5a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z',
   subscriptions: 'M3.75 6.75h16.5M5.25 3.75h13.5M3.75 9.75h16.5v10.5H3.75V9.75Zm6.75 2.625v5.25L14.625 15l-4.125-2.625Z',
   playlists: 'M3.75 6h10.5M3.75 10.5h10.5M3.75 15h6.75m6-3.75v8.25m0 0-2.25-2.25m2.25 2.25 2.25-2.25',
@@ -1909,8 +1908,7 @@ const isNavActive = (path) => path === '/'
 const primaryNavItems = computed(() => [
   { to: '/', label: t('app.home'), icon: navIcons.home, active: isNavActive('/') },
   { to: '/geels', label: t('app.geels'), icon: navIcons.geels, active: isNavActive('/geels') },
-  { to: '/category/movies', label: t('app.movies'), icon: navIcons.movies, active: isNavActive('/category/movies') },
-  { to: '/category/series', label: t('app.series'), icon: navIcons.series, active: isNavActive('/category/series') },
+  { to: '/gilflix', label: t('app.gilflix'), icon: navIcons.gilflix, active: isNavActive('/gilflix') },
   { to: '/music', label: t('app.music'), icon: navIcons.music, active: isNavActive('/music') },
 ])
 
@@ -1935,7 +1933,7 @@ const personaSectionLabel = computed(() => {
   return ''
 })
 
-// Movies, series and music have their own entries above.
+// GilFlix (movies + series) and music have their own entries above.
 const exploreCategories = computed(() => categoriesWithVideos.value.filter((category) => !['movies', 'series', 'music'].includes(category.slug)))
 
 const categoriesWithVideos = computed(() => {
@@ -2363,12 +2361,9 @@ onMounted(async () => {
     await syncPushSubscriptionForCurrentUser()
   }
 
-  // Refresh user status every 10 seconds to catch suspend/ban updates
-  if (isLoggedIn.value && userId.value) {
-    statusRefreshInterval.value = setInterval(() => {
-      fetchUserType()
-    }, 10000)
-  }
+  // Periodically re-check account status to catch suspend/ban updates
+  if (isLoggedIn.value && userId.value) startStatusRefresh()
+  document.addEventListener('visibilitychange', handleStatusVisibilityChange)
 
   window.addEventListener('resize', handleSidebarResize)
   window.addEventListener('storage', loadActiveWatchParty)
@@ -2493,9 +2488,8 @@ onUnmounted(() => {
     searchSuggestTimer = null
   }
   stopNotificationPolling()
-  if (statusRefreshInterval.value) {
-    clearInterval(statusRefreshInterval.value)
-  }
+  stopStatusRefresh()
+  document.removeEventListener('visibilitychange', handleStatusVisibilityChange)
 })
 
 watch(isLoggedIn, (newValue) => {
@@ -2508,11 +2502,7 @@ watch(isLoggedIn, (newValue) => {
     startNotificationPolling()
     syncPushSubscriptionForCurrentUser()
     // Start status refresh when user logs in
-    if (userId.value) {
-      statusRefreshInterval.value = setInterval(() => {
-        fetchUserType()
-      }, 10000)
-    }
+    if (userId.value) startStatusRefresh()
   } else {
     channels.value = []
     showPasskeyPrompt.value = false
@@ -2524,10 +2514,7 @@ watch(isLoggedIn, (newValue) => {
     unreadNotificationCount.value = 0
     stopNotificationPolling()
     // Stop status refresh when user logs out
-    if (statusRefreshInterval.value) {
-      clearInterval(statusRefreshInterval.value)
-      statusRefreshInterval.value = null
-    }
+    stopStatusRefresh()
   }
 
   emitAuthStateChanged()
@@ -2566,8 +2553,38 @@ const checkAuthStatus = () => {
   emitAuthStateChanged()
 }
 
-const fetchUserType = async () => {
+// Account status (user_type / suspended / banned) changes rarely, so poll it
+// slowly and only while the tab is visible; navigations and refocus re-check
+// it at most once per STATUS_MIN_GAP_MS.
+const STATUS_REFRESH_MS = 120000
+const STATUS_MIN_GAP_MS = 30000
+let lastStatusFetchAt = 0
+let lastStatusFetchUser = ''
+
+const stopStatusRefresh = () => {
+  if (statusRefreshInterval.value) {
+    clearInterval(statusRefreshInterval.value)
+    statusRefreshInterval.value = null
+  }
+}
+
+const startStatusRefresh = () => {
+  stopStatusRefresh()
+  statusRefreshInterval.value = setInterval(() => {
+    if (!document.hidden) fetchUserType(true)
+  }, STATUS_REFRESH_MS)
+}
+
+const handleStatusVisibilityChange = () => {
+  if (!document.hidden && isLoggedIn.value) fetchUserType()
+}
+
+const fetchUserType = async (force = false) => {
   if (!userId.value) return
+  const now = Date.now()
+  if (!force && lastStatusFetchUser === userId.value && now - lastStatusFetchAt < STATUS_MIN_GAP_MS) return
+  lastStatusFetchAt = now
+  lastStatusFetchUser = userId.value
   try {
     const res = await fetch(`/api/v1/user/${userId.value}`, {
       headers: {

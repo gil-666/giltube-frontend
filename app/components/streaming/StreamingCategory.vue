@@ -1,5 +1,6 @@
 <template>
-  <main class="min-h-screen bg-zinc-950 text-white">
+  <main v-if="!modalOnly" class="relative min-h-screen bg-zinc-950 text-white">
+    <slot name="nav" />
     <div v-if="loading" class="px-6 py-8">
       <div class="h-[56vh] animate-pulse rounded-2xl bg-white/[0.04]" />
       <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -146,8 +147,9 @@
         </section>
       </div>
     </div>
+  </main>
 
-    <Teleport to="body">
+  <Teleport to="body">
       <Transition name="streaming-modal">
         <div
           v-if="selectedItem"
@@ -264,8 +266,7 @@
           </section>
         </div>
       </Transition>
-    </Teleport>
-  </main>
+  </Teleport>
 </template>
 
 <script setup>
@@ -288,6 +289,8 @@ const props = defineProps({
   featuredItems: { type: Array, default: () => [] },
   activeFeaturedIndex: { type: Number, default: 0 },
   selectedItem: { type: Object, default: null },
+  // Render only the detail panel; GilFlix's combined page draws the browse UI.
+  modalOnly: { type: Boolean, default: false },
 })
 
 defineEmits(['open', 'close', 'feature'])
