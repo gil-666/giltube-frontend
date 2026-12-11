@@ -1439,7 +1439,7 @@ const activeWatchParty = ref(null)
 const watchPartyWidgetDismissed = ref(false)
 const isInsideWatchPartyRoute = computed(() => route.path.includes('/watch-party/'))
 const isVideoWatchRoute = computed(() => normalizedRoutePath.value.startsWith('/video/'))
-const useCollapsibleDesktopSidebar = computed(() => isInsideWatchPartyRoute.value || isVideoWatchRoute.value)
+const useCollapsibleDesktopSidebar = computed(() => isInsideWatchPartyRoute.value || isVideoWatchRoute.value || isAdminRoute.value)
 let watchPartyStatusInterval = null
 let searchSuggestTimer = null
 let searchSuggestRequestID = 0

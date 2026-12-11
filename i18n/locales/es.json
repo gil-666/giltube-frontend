@@ -1414,7 +1414,10 @@
       "workers": "Workers",
       "introSuggestions": "Sugerencias de intro",
       "news": "Novedades",
-      "promotions": "Promociones"
+      "promotions": "Promociones",
+      "featured": "Destacados",
+      "playbackIntro": "Intro de reproducción",
+      "musicCatalog": "Catálogo de música"
     },
     "workers": {
       "title": "Grupo de workers",
@@ -2140,6 +2143,13 @@
         "ready": "Lista",
         "failed": "Falló"
       }
+    },
+    "nav": {
+      "section": "Sección",
+      "community": "Comunidad",
+      "catalog": "Catálogo",
+      "pipeline": "Procesamiento de medios",
+      "site": "Sitio"
     }
   },
   "seriesAdmin": {

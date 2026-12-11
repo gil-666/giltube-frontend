@@ -1,139 +1,82 @@
 <template>
-  <div class="mx-auto max-w-7xl space-y-6 px-3 py-4 sm:p-6">
+  <div class="w-full px-4 py-4 sm:px-6 lg:px-8">
     <!-- Page Header -->
-    <div class="mb-8">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <div>
         <div class="flex items-center gap-3">
-          <h1 class="mb-2 text-3xl font-bold text-white sm:text-4xl">{{ t('admin.title') }}</h1>
+          <h1 class="text-2xl font-bold text-white">{{ t('admin.title') }}</h1>
           <AdminHelpButton :title="t('admin.help.title')" :body="t('admin.help.body')" :close-label="t('common.close')" />
         </div>
-        <NuxtLink
-          :to="localePath('/admin/music')"
-          class="rounded-md border border-primary-800 bg-primary-950/30 px-4 py-2 text-sm font-semibold text-primary-100 transition hover:bg-primary-900/40"
+        <p class="mt-0.5 text-sm text-gray-400">{{ t('admin.subtitle') }}</p>
+      </div>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:flex sm:gap-8">
+        <div>
+          <dt class="text-xs text-gray-500">{{ t('admin.stats.totalUsers') }}</dt>
+          <dd class="text-lg font-semibold tabular-nums text-white">{{ formatNumber(stats.total_users) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500">{{ t('admin.stats.totalChannels') }}</dt>
+          <dd class="text-lg font-semibold tabular-nums text-white">{{ formatNumber(stats.total_channels) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500">{{ t('admin.stats.totalVideos') }}</dt>
+          <dd class="text-lg font-semibold tabular-nums text-white">{{ formatNumber(stats.total_videos) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-gray-500">{{ t('admin.stats.platformViews') }}</dt>
+          <dd class="text-lg font-semibold tabular-nums text-white">{{ formatNumber(stats.total_views) }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6">
+      <!-- Section navigation: grouped select on small screens, grouped sidebar on large -->
+      <label class="mb-4 block lg:hidden">
+        <span class="sr-only">{{ t('admin.nav.section') }}</span>
+        <select
+          :value="activeTab"
+          class="w-full rounded-xl border border-white/10 bg-zinc-900 px-4 py-3 text-white outline-none focus:border-white/30"
+          @change="onSectionSelect(($event.target as HTMLSelectElement).value)"
         >
-          Music catalog
-        </NuxtLink>
-      </div>
-      <p class="text-gray-400">{{ t('admin.subtitle') }}</p>
-    </div>
+          <optgroup v-for="group in adminNavGroups" :key="group.key" :label="group.label">
+            <option v-for="item in group.items" :key="item.value" :value="item.value">{{ item.label }}</option>
+          </optgroup>
+        </select>
+      </label>
 
-    <!-- Statistics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-zinc-900 border border-white/10 rounded-lg p-4">
-        <p class="text-gray-400 text-sm mb-1">{{ t('admin.stats.totalUsers') }}</p>
-        <p class="text-3xl font-bold text-zinc-200">{{ stats.total_users }}</p>
-      </div>
-      <div class="bg-zinc-900 border border-white/10 rounded-lg p-4">
-        <p class="text-gray-400 text-sm mb-1">{{ t('admin.stats.totalChannels') }}</p>
-        <p class="text-3xl font-bold text-green-400">{{ stats.total_channels }}</p>
-      </div>
-      <div class="bg-zinc-900 border border-white/10 rounded-lg p-4">
-        <p class="text-gray-400 text-sm mb-1">{{ t('admin.stats.totalVideos') }}</p>
-        <p class="text-3xl font-bold text-purple-400">{{ stats.total_videos }}</p>
-      </div>
-      <div class="bg-zinc-900 border border-white/10 rounded-lg p-4">
-        <p class="text-gray-400 text-sm mb-1">{{ t('admin.stats.platformViews') }}</p>
-        <p class="text-3xl font-bold text-zinc-200">{{ formatNumber(stats.total_views) }}</p>
-      </div>
-    </div>
+      <aside class="hidden lg:block">
+        <nav class="sticky top-20 space-y-5" :aria-label="t('admin.title')">
+          <div v-for="group in adminNavGroups" :key="group.key">
+            <p class="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-500">{{ group.label }}</p>
+            <ul class="space-y-0.5">
+              <li v-for="item in group.items" :key="item.value">
+                <NuxtLink
+                  v-if="item.href"
+                  :to="item.href"
+                  class="flex items-center justify-between rounded-md px-3 py-1.5 text-sm text-gray-400 transition hover:bg-white/5 hover:text-white"
+                >
+                  {{ item.label }}
+                  <span aria-hidden="true" class="text-xs text-gray-600">↗</span>
+                </NuxtLink>
+                <button
+                  v-else
+                  type="button"
+                  :aria-current="activeTab === item.value ? 'page' : undefined"
+                  :class="[
+                    'w-full rounded-md px-3 py-1.5 text-left text-sm transition',
+                    activeTab === item.value ? 'bg-white/10 font-semibold text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white',
+                  ]"
+                  @click="activeTab = item.value"
+                >
+                  {{ item.label }}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
 
-    <!-- Tab Navigation -->
-    <label class="block sm:hidden">
-      <span class="mb-2 block text-xs font-medium text-gray-500">{{ t('admin.title') }}</span>
-      <select v-model="activeTab" class="w-full rounded-xl border border-white/10 bg-zinc-900 px-4 py-3 text-white outline-none focus:border-white/30">
-        <option v-for="tab in adminTabOptions" :key="tab.value" :value="tab.value">{{ tab.label }}</option>
-      </select>
-    </label>
-
-    <nav
-      class="admin-tabs -mx-3 hidden snap-x snap-mandatory gap-1 overflow-x-auto border-b border-white/10 px-3 sm:mx-0 sm:flex sm:gap-4 sm:px-0"
-      :aria-label="t('admin.title')"
-    >
-      <button
-        @click="activeTab = 'users'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'users' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.users') }}
-      </button>
-      <button
-        @click="activeTab = 'channels'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'channels' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.channels') }}
-      </button>
-      <button
-        @click="activeTab = 'videos'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'videos' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.videos') }}
-      </button>
-      <button
-        @click="activeTab = 'series'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'series' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.series') }}
-      </button>
-      <button
-        @click="activeTab = 'movies'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'movies' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.movies') }}
-      </button>
-      <button
-        @click="activeTab = 'youtube-mirrors'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'youtube-mirrors' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.youtubeMirrors') }}
-      </button>
-      <button
-        @click="activeTab = 'media-ingests'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'media-ingests' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.mediaIngests') }}
-      </button>
-      <button
-        @click="activeTab = 'transcode-jobs'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'transcode-jobs' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.transcodeJobs') }}
-      </button>
-      <button
-        @click="activeTab = 'workers'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'workers' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.workers') }}
-      </button>
-      <button
-		@click="activeTab = 'featured'"
-		:class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'featured' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-	  >
-		Featured
-	  </button>
-      <button
-        @click="activeTab = 'news'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'news' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.news') }}
-      </button>
-      <button
-        @click="activeTab = 'promotions'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'promotions' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.promotions') }}
-      </button>
-	  <button
-        @click="activeTab = 'playback-intro'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'playback-intro' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        Playback intro
-      </button>
-	  <button
-        @click="activeTab = 'intro-suggestions'"
-        :class="['flex-none snap-start whitespace-nowrap border-b-2 px-3 py-2 font-semibold transition sm:px-4', activeTab === 'intro-suggestions' ? 'border-blue-500 text-zinc-200' : 'border-transparent text-gray-400 hover:text-white']"
-      >
-        {{ t('admin.tabs.introSuggestions') }}
-      </button>
-    </nav>
+      <div class="min-w-0 space-y-5">
 
     <div v-if="activeTab === 'intro-suggestions'" class="space-y-4">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -1205,6 +1148,8 @@
     <div v-if="error" class="bg-red-900/50 border border-red-500 text-red-200 px-4 py-3 rounded">
       {{ error }}
     </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -1266,23 +1211,76 @@ import {
 const router = useRouter()
 const localePath = useLocalePath()
 const { t } = useI18n()
-const activeTab = ref('users')
-const adminTabOptions = computed(() => [
-  { value: 'users', label: t('admin.tabs.users') },
-  { value: 'channels', label: t('admin.tabs.channels') },
-  { value: 'videos', label: t('admin.tabs.videos') },
-  { value: 'series', label: t('admin.tabs.series') },
-  { value: 'movies', label: t('admin.tabs.movies') },
-  { value: 'youtube-mirrors', label: t('admin.tabs.youtubeMirrors') },
-  { value: 'media-ingests', label: t('admin.tabs.mediaIngests') },
-  { value: 'transcode-jobs', label: t('admin.tabs.transcodeJobs') },
-  { value: 'workers', label: t('admin.tabs.workers') },
-	{ value: 'featured', label: 'Featured' },
-  { value: 'news', label: t('admin.tabs.news') },
-  { value: 'promotions', label: t('admin.tabs.promotions') },
-  { value: 'playback-intro', label: 'Playback intro' },
-  { value: 'intro-suggestions', label: t('admin.tabs.introSuggestions') },
+type AdminNavItem = { value: string, label: string, href?: string }
+const adminNavGroups = computed<{ key: string, label: string, items: AdminNavItem[] }[]>(() => [
+  {
+    key: 'community',
+    label: t('admin.nav.community'),
+    items: [
+      { value: 'users', label: t('admin.tabs.users') },
+      { value: 'channels', label: t('admin.tabs.channels') },
+      { value: 'videos', label: t('admin.tabs.videos') },
+    ],
+  },
+  {
+    key: 'catalog',
+    label: t('admin.nav.catalog'),
+    items: [
+      { value: 'movies', label: t('admin.tabs.movies') },
+      { value: 'series', label: t('admin.tabs.series') },
+      { value: 'intro-suggestions', label: t('admin.tabs.introSuggestions') },
+      { value: 'music', label: t('admin.tabs.musicCatalog'), href: localePath('/admin/music') },
+    ],
+  },
+  {
+    key: 'pipeline',
+    label: t('admin.nav.pipeline'),
+    items: [
+      { value: 'media-ingests', label: t('admin.tabs.mediaIngests') },
+      { value: 'youtube-mirrors', label: t('admin.tabs.youtubeMirrors') },
+      { value: 'transcode-jobs', label: t('admin.tabs.transcodeJobs') },
+      { value: 'workers', label: t('admin.tabs.workers') },
+    ],
+  },
+  {
+    key: 'site',
+    label: t('admin.nav.site'),
+    items: [
+      { value: 'featured', label: t('admin.tabs.featured') },
+      { value: 'news', label: t('admin.tabs.news') },
+      { value: 'promotions', label: t('admin.tabs.promotions') },
+      { value: 'playback-intro', label: t('admin.tabs.playbackIntro') },
+    ],
+  },
 ])
+const adminTabValues = computed(() => new Set(
+  adminNavGroups.value.flatMap(group => group.items.filter(item => !item.href).map(item => item.value)),
+))
+
+// The open section lives in ?tab= so reloads, links and back/forward keep it.
+const route = useRoute()
+const tabFromQuery = (): string => {
+  const raw = Array.isArray(route.query.tab) ? route.query.tab[0] : route.query.tab
+  return typeof raw === 'string' && adminTabValues.value.has(raw) ? raw : 'users'
+}
+const activeTab = ref(tabFromQuery())
+watch(() => route.query.tab, () => {
+  const next = tabFromQuery()
+  if (next !== activeTab.value) activeTab.value = next
+})
+watch(activeTab, (tab) => {
+  const current = Array.isArray(route.query.tab) ? route.query.tab[0] : route.query.tab
+  if ((current || 'users') === tab) return
+  router.push({ query: { ...route.query, tab: tab === 'users' ? undefined : tab } })
+})
+const onSectionSelect = (value: string) => {
+  const item = adminNavGroups.value.flatMap(group => group.items).find(entry => entry.value === value)
+  if (item?.href) {
+    router.push(item.href)
+    return
+  }
+  activeTab.value = value
+}
 const searchQuery = ref('')
 const loading = ref(true)
 const error = ref('')
@@ -3278,26 +3276,6 @@ watch(trailerPickerOpen, (isOpen) => {
 </script>
 
 <style scoped>
-.admin-tabs {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--gt-zinc-600)) transparent;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-.admin-tabs::-webkit-scrollbar {
-  height: 4px;
-}
-
-.admin-tabs::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.admin-tabs::-webkit-scrollbar-thumb {
-  background: rgb(var(--gt-zinc-600));
-  border-radius: 999px;
-}
-
 :deep(.intro-picker-giltube-player .video-player-container) {
   aspect-ratio: 16 / 9;
   height: auto;

@@ -1414,7 +1414,10 @@
       "workers": "Workers",
       "introSuggestions": "Intro Suggestions",
       "news": "News",
-      "promotions": "Promotions"
+      "promotions": "Promotions",
+      "featured": "Featured",
+      "playbackIntro": "Playback intro",
+      "musicCatalog": "Music catalog"
     },
     "workers": {
       "title": "Worker pool",
@@ -2140,6 +2143,13 @@
         "ready": "Ready",
         "failed": "Failed"
       }
+    },
+    "nav": {
+      "section": "Section",
+      "community": "Community",
+      "catalog": "Catalog",
+      "pipeline": "Media pipeline",
+      "site": "Site"
     }
   },
   "seriesAdmin": {
