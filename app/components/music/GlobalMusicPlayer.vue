@@ -259,6 +259,7 @@
 </template>
 
 <script setup lang="ts">
+import { createListenTracker, recordMusicListen } from '~/app/service/wrapped'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocalePath } from '#i18n'
 import { useMusicPlayer } from '~/app/composables/useMusicPlayer'
@@ -338,6 +339,11 @@ const playableTrack = computed<MusicTrack | null>(() => {
   return track ? accountTracks.value[track.id] || track : null
 })
 const sessionToken = () => (import.meta.client ? localStorage.getItem('session_token') || '' : '')
+// Wrapped: report a listen per play for signed-in users.
+const listenTracker = createListenTracker((trackId, seconds) => {
+  if (!sessionToken()) return
+  recordMusicListen(trackId, seconds).catch(() => undefined)
+})
 const signInLink = computed(() => {
   const path = import.meta.client ? `${window.location.pathname}${window.location.search}` : '/music'
   return localePath(`/login?redirect=${encodeURIComponent(path)}`)
@@ -686,6 +692,7 @@ const playPrevious = () => {
 }
 
 const onEnded = () => {
+  listenTracker.ended()
   if (state.value.repeat === 'one') {
     seekTo(0)
     audioElement.value?.play()
@@ -794,6 +801,7 @@ const onLoadedMetadata = () => {
 
 const onTimeUpdate = () => {
   state.value.currentTime = Number(audioElement.value?.currentTime || 0)
+  listenTracker.update(currentTrack.value?.id, state.value.currentTime, Number(audioElement.value?.duration || state.value.duration || 0))
   updateMediaPosition()
   const now = Date.now()
   if (now - lastPersistedAt.value > 2000) {

@@ -1733,7 +1733,7 @@ const onLocaleChange = (event) => {
   setLocale(target.value)
 }
 
-const hideHeaderSidebarRoutes = ['/login', '/register', '/upload', '/import-youtube', '/create-channel', '/geels/create']
+const hideHeaderSidebarRoutes = ['/wrapped', '/login', '/register', '/upload', '/import-youtube', '/create-channel', '/geels/create']
 
 const normalizedRoutePath = computed(() => {
   const path = route.path || '/'

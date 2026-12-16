@@ -3195,5 +3195,132 @@
     "postGeel": "Publicar Geel",
     "postFailed": "No pudimos publicar tu Geel. Inténtalo de nuevo.",
     "nextStep": "Siguiente"
+  },
+  "wrapped": {
+    "title": "GilTube Wrapped {year}",
+    "brand": "Wrapped",
+    "close": "Cerrar",
+    "pause": "Pausar",
+    "play": "Reproducir",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "loading": "Envolviendo tu año…",
+    "previewBadge": "Vista previa · público desde el {date}",
+    "previewOf": "Viendo el de {name}",
+    "signInTitle": "Inicia sesión para ver tu Wrapped",
+    "signInBody": "Tu año en GilTube te espera: lo que viste, maratoneaste y repetiste.",
+    "signIn": "Iniciar sesión",
+    "closedSoonTitle": "Wrapped {year} ya casi llega",
+    "closedSoonBody": "Vuelve el {date} para ver tu año en GilTube.",
+    "closedOverTitle": "Wrapped {year} ya terminó",
+    "closedOverBody": "Nos vemos el próximo diciembre.",
+    "error": "No pudimos cargar tu Wrapped. Inténtalo de nuevo en un momento.",
+    "retry": "Reintentar",
+    "backHome": "Volver a GilTube",
+    "intro": {
+      "kicker": "GilTube Wrapped",
+      "title": "Tu {year}",
+      "body": "Hola, {name}. Así fue tu año en GilTube.",
+      "newMember": "Te uniste en {month}. Bienvenido."
+    },
+    "minutes": {
+      "kicker": "Viste",
+      "unit": "minutos",
+      "body": "Son unas {hours} horas en {titles} títulos.",
+      "finished": "Terminaste {count} de ellos.",
+      "estimated": "Calculado según dónde te quedaste en cada video."
+    },
+    "movies": {
+      "kicker": "Tus películas favoritas",
+      "finished": "Terminada",
+      "minutes": "{minutes} min"
+    },
+    "series": {
+      "kicker": "Tus series favoritas",
+      "episodes": "{count} episodio | {count} episodios"
+    },
+    "genre": {
+      "kicker": "Tu género del año",
+      "body": "{minutes} minutos de él.",
+      "also": "También: {genres}"
+    },
+    "channels": {
+      "kicker": "Tus canales más vistos",
+      "videos": "{count} video | {count} videos"
+    },
+    "month": {
+      "kicker": "Tu mes más activo",
+      "body": "Viste {count} títulos."
+    },
+    "geels": {
+      "kicker": "Geels",
+      "unit": "Geels vistos",
+      "rewatches": "{count} repetición | {count} repeticiones",
+      "onRepeat": "En bucle",
+      "times": "Lo viste {count} veces."
+    },
+    "music": {
+      "kicker": "Tu banda sonora",
+      "unit": "minutos de música",
+      "topTracks": "Canciones top",
+      "topArtist": "Artista top",
+      "plays": "{count} reproducción | {count} reproducciones"
+    },
+    "community": {
+      "kicker": "Te hiciste presente",
+      "likes": "me gusta",
+      "comments": "comentarios",
+      "subscriptions": "suscripciones nuevas"
+    },
+    "persona": {
+      "kicker": "Tu tipo de espectador"
+    },
+    "personas": {
+      "newcomer": {
+        "name": "El Recién Llegado",
+        "blurb": "Tu historia apenas comienza."
+      },
+      "scroller": {
+        "name": "El Deslizador",
+        "blurb": "Geel tras Geel tras Geel. Tu pulgar está en forma."
+      },
+      "binger": {
+        "name": "El Maratonero",
+        "blurb": "\"Solo un episodio más\" fue una mentira frecuente."
+      },
+      "cinephile": {
+        "name": "El Cinéfilo",
+        "blurb": "Luces apagadas, celular lejos. Viniste por las películas."
+      },
+      "music_lover": {
+        "name": "El Melómano",
+        "blurb": "GilTube fue tu banda sonora este año."
+      },
+      "finisher": {
+        "name": "El que Termina",
+        "blurb": "Lo empiezas, lo terminas. Con créditos y todo."
+      },
+      "explorer": {
+        "name": "El Explorador",
+        "blurb": "Un poco de todo. Recorriste todo GilTube."
+      }
+    },
+    "newcomer": {
+      "kicker": "Tu historia apenas comienza",
+      "body": "No vimos mucho de tu año. Mira, dale me gusta y escucha, y tu Wrapped {next} vendrá lleno."
+    },
+    "summary": {
+      "kicker": "Mi {year} en GilTube",
+      "minutes": "Minutos vistos",
+      "topMovie": "Película top",
+      "topSeries": "Serie top",
+      "topGenre": "Género top",
+      "type": "Tipo de espectador",
+      "share": "Compartir",
+      "download": "Guardar imagen",
+      "replay": "Ver de nuevo",
+      "shareText": "Mi GilTube Wrapped {year}",
+      "shared": "Imagen guardada"
+    }
   }
 }
