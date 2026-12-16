@@ -1,33 +1,31 @@
 <template>
   <div class="wrapped-decor" aria-hidden="true">
     <span
-      v-for="(item, index) in WRAPPED_SHAPES[shape] || []"
+      v-for="(piece, index) in pieces"
       :key="index"
-      class="w-shape"
+      class="w-piece"
+      :class="{ 'w-tri': piece.kind === 'tri' }"
       :style="{
-        left: item.x != null ? `${item.x}cqw` : undefined,
-        right: item.r != null ? `${item.r}cqw` : undefined,
-        top: item.y != null ? `${item.y}cqh` : undefined,
-        bottom: item.b != null ? `${item.b}cqh` : undefined,
-        width: `${item.w}cqw`,
-        height: `${item.h ?? item.w}cqw`,
-        borderRadius: item.round ? '50%' : `${item.corner ?? 0}cqw`,
-        background: item.ring ? 'transparent' : color,
-        border: item.ring ? `${item.ring}cqw solid ${color}` : undefined,
-        opacity: item.opacity ?? 1,
-        transform: item.rotate ? `rotate(${item.rotate}deg)` : undefined,
+        left: `${piece.left}px`,
+        top: `${piece.top}px`,
+        width: `${piece.width}px`,
+        height: `${piece.height}px`,
+        opacity: piece.opacity,
+        background: piece.kind === 'frame' ? 'transparent' : colors[piece.color],
+        border: piece.kind === 'frame' ? `${piece.border}px solid ${colors[piece.color]}` : undefined,
       }"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { WRAPPED_SHAPES, type WrappedSlide } from '~/app/utils/wrapped'
+import type { WrappedDecorPiece } from '~/app/utils/wrapped'
 
-defineProps<{ shape: WrappedSlide['shape'], color: string }>()
+defineProps<{ pieces: WrappedDecorPiece[], colors: { fg: string, accent: string } }>()
 </script>
 
 <style scoped>
 .wrapped-decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.w-shape { position: absolute; display: block; box-sizing: border-box; }
+.w-piece { position: absolute; display: block; box-sizing: border-box; }
+.w-tri { clip-path: polygon(0 0, 100% 50%, 0 100%); }
 </style>

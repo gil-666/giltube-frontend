@@ -1,0 +1,6 @@
+/* GilTube Wrapped fonts (Rajdhani, JetBrains Mono; SIL OFL 1.1, licenses in
+   public/fonts/wrapped). Names match WRAPPED_FONTS in app/utils/wrapped.ts. */
+@font-face { font-family: 'WrappedDisplay'; src: url('/fonts/wrapped/Rajdhani-Bold.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'WrappedDisplaySemi'; src: url('/fonts/wrapped/Rajdhani-SemiBold.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'WrappedMono'; src: url('/fonts/wrapped/JetBrainsMono-Medium.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'WrappedMonoBold'; src: url('/fonts/wrapped/JetBrainsMono-ExtraBold.ttf') format('truetype'); font-weight: 400; font-display: swap; }
