@@ -544,6 +544,7 @@
     <NewsAdminPanel v-if="activeTab === 'news'" />
     <PromotionsAdminPanel v-if="activeTab === 'promotions'" />
     <PlaybackIntroAdminPanel v-if="activeTab === 'playback-intro'" />
+    <WrappedLaunchAdminPanel v-if="activeTab === 'wrapped'" />
 
     <!-- Series Tab -->
     <div v-if="activeTab === 'series'" class="space-y-6">
@@ -1169,6 +1170,7 @@ import TranscodeJobsAdminPanel from '~/app/components/admin/TranscodeJobsAdminPa
 import CaptionJobsAdminPanel from '~/app/components/admin/CaptionJobsAdminPanel.vue'
 import WorkerAdminPanel from '~/app/components/admin/WorkerAdminPanel.vue'
 import PlaybackIntroAdminPanel from '~/app/components/admin/PlaybackIntroAdminPanel.vue'
+import WrappedLaunchAdminPanel from '~/app/components/admin/WrappedLaunchAdminPanel.vue'
 import FeaturedContentAdminPanel from '~/app/components/admin/FeaturedContentAdminPanel.vue'
 import NewsAdminPanel from '~/app/components/admin/NewsAdminPanel.vue'
 import PromotionsAdminPanel from '~/app/components/admin/PromotionsAdminPanel.vue'
@@ -1250,6 +1252,7 @@ const adminNavGroups = computed<{ key: string, label: string, items: AdminNavIte
       { value: 'news', label: t('admin.tabs.news') },
       { value: 'promotions', label: t('admin.tabs.promotions') },
       { value: 'playback-intro', label: t('admin.tabs.playbackIntro') },
+      { value: 'wrapped', label: t('admin.tabs.wrappedLaunch') },
     ],
   },
 ])

@@ -91,6 +91,7 @@
             <option value="none">{{ t('admin.promotions.scenes.none') }}</option>
             <option value="lighthouse">{{ t('admin.promotions.scenes.lighthouse') }}</option>
             <option value="persona3">{{ t('admin.promotions.scenes.persona3') }}</option>
+            <option value="wrapped">{{ t('admin.promotions.scenes.wrapped') }}</option>
           </select>
         </label>
         <label class="field">

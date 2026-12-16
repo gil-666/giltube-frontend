@@ -99,3 +99,21 @@ export const createListenTracker = (report: (trackId: string, seconds: number) =
     },
   }
 }
+
+// Admin: the Wrapped switch, window and launch kit (news + push, home banner).
+export interface WrappedLaunch {
+  year: number
+  enabled: boolean
+  starts_at: string
+  ends_at: string
+  announce: boolean
+  banner: boolean
+  news: { id: string, title: string, body: string, enabled: boolean, notified_at: string | null } | null
+  promotion: { id: string, title: string, enabled: boolean, impressions: number, clicks: number } | null
+  now: string
+}
+
+export type WrappedLaunchInput = Pick<WrappedLaunch, 'year' | 'enabled' | 'starts_at' | 'ends_at' | 'announce' | 'banner'>
+
+export const getWrappedLaunch = async (): Promise<WrappedLaunch> => (await api.get<{ launch: WrappedLaunch }>('/admin/wrapped')).data.launch
+export const saveWrappedLaunch = async (input: WrappedLaunchInput): Promise<WrappedLaunch> => (await api.put<{ launch: WrappedLaunch }>('/admin/wrapped', input)).data.launch

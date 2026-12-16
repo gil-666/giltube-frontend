@@ -1,5 +1,6 @@
 <template>
   <PersonaPromo v-if="promo.scene === 'persona3'" :promo="promo" :preview="preview" />
+  <WrappedPromo v-else-if="promo.scene === 'wrapped'" :promo="promo" :preview="preview" />
   <component
     :is="preview ? 'div' : 'a'"
     v-else
@@ -98,6 +99,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { recordPromotionEvent, type Promotion } from '~/app/service/promotions'
 import PersonaPromo from '~/app/components/promo/PersonaPromo.vue'
+import WrappedPromo from '~/app/components/promo/WrappedPromo.vue'
 import { resolveMediaUrl } from '~/app/utils/media'
 
 const props = withDefaults(defineProps<{

@@ -1417,6 +1417,7 @@
       "promotions": "Promociones",
       "featured": "Destacados",
       "playbackIntro": "Intro de reproducción",
+      "wrappedLaunch": "Lanzamiento de Wrapped",
       "musicCatalog": "Catálogo de música"
     },
     "workers": {
@@ -2007,7 +2008,8 @@
       "scenes": {
         "none": "Ninguna",
         "lighthouse": "Costa y faro",
-        "persona3": "Álbum de Persona 3 Reload (personalizado, con botón de tema)"
+        "persona3": "Álbum de Persona 3 Reload (personalizado, con botón de tema)",
+        "wrapped": "GilTube Wrapped (personalizado)"
       },
       "colors": {
         "from": "Izquierda",
@@ -3198,6 +3200,7 @@
   },
   "wrapped": {
     "title": "GilTube Wrapped {year}",
+    "ogDescription": "Tu año en GilTube: tus películas, series, Geels y música más vistas, y tu tipo de espectador.",
     "brand": "Wrapped",
     "close": "Cerrar",
     "pause": "Pausar",

@@ -54,6 +54,17 @@ const state = ref<'loading' | 'signed_out' | 'soon' | 'over' | 'error'>('loading
 const startsAt = ref('')
 
 useHead(() => ({ title: t('wrapped.title', { year: year.value }) }))
+// Link previews when someone shares /wrapped (public/wrapped/og-<year>.png).
+useSeoMeta({
+  ogTitle: () => t('wrapped.title', { year: year.value }),
+  ogDescription: () => t('wrapped.ogDescription'),
+  description: () => t('wrapped.ogDescription'),
+  ogImage: () => `https://giltube.gilservers.com/wrapped/og-${year.value}.png`,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogType: 'website',
+  twitterCard: 'summary_large_image',
+})
 
 const formatDate = (value: string) => value
   ? new Intl.DateTimeFormat(locale.value === 'es' ? 'es-MX' : 'en-US', { dateStyle: 'long', timeZone: 'America/Mexico_City' }).format(new Date(value))
