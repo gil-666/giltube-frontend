@@ -51,6 +51,7 @@
     "categories": "Explorar",
     "browseByCategory": "Explorar por categoría",
     "language": "Idioma",
+    "privacyPolicy": "Política de privacidad",
     "gilidLinkTitle": "Enlaza tu cuenta de GilTube con GILid",
     "gilidLinkBody": "GilTube ahora admite el enlace con GILid. Conecta tu cuenta actual de GilTube para usar tu identidad de GilServices en toda la red.",
     "gilidLinkPasskeyNote": "Tus claves de acceso actuales seguiran funcionando despues de enlazar GILid.",

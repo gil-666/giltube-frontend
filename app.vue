@@ -667,6 +667,7 @@
                 </button>
               </div>
             </div>
+            <NuxtLink :to="localePath('/privacy')" class="mt-2 block px-2 text-xs text-zinc-500 transition hover:text-zinc-300">{{ t('app.privacyPolicy') }}</NuxtLink>
           </nav>
         </aside>
 
@@ -1059,6 +1060,7 @@
                 {{ item.code === 'en' ? '🇺🇸 English (US)' : '🇲🇽 Español (México)' }}
               </option>
             </select>
+            <NuxtLink :to="localePath('/privacy')" class="mt-3 block px-1 text-xs text-zinc-500 hover:text-zinc-300">{{ t('app.privacyPolicy') }}</NuxtLink>
           </div>
 
           <button

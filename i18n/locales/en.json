@@ -51,6 +51,7 @@
     "categories": "Explore",
     "browseByCategory": "Browse by category",
     "language": "Language",
+    "privacyPolicy": "Privacy policy",
     "gilidLinkTitle": "Link your GilTube account to GILid",
     "gilidLinkBody": "GilTube now supports GILid account linking. Connect your existing GilTube account so you can use your GilServices identity across the network.",
     "gilidLinkPasskeyNote": "Your existing passkeys will still work after you link GILid.",
