@@ -3326,5 +3326,34 @@
       "shareText": "My GilTube Wrapped {year}",
       "shared": "Image saved"
     }
+  },
+  "tvConnect": {
+    "metaTitle": "Connect your TV - GilTube",
+    "metaDescription": "Sign in to GilTube on your Google TV with a code",
+    "title": "Connect your TV",
+    "intro": "Enter the code shown on your TV to sign it in to your GilTube account.",
+    "codeLabel": "TV code",
+    "codePlaceholder": "XXXX-XXXX",
+    "continue": "Continue",
+    "checking": "Checking…",
+    "signedOutTitle": "Sign in first",
+    "signedOutBody": "Sign in on this phone or computer, then we'll connect your TV to the same account.",
+    "signIn": "Sign in",
+    "confirmTitle": "Sign in on this TV?",
+    "confirmBody": "{device} will be signed in as {username}. Only approve if you started this on your own TV right now.",
+    "unknownDevice": "A TV",
+    "code": "Code",
+    "approve": "Yes, sign in",
+    "deny": "No, cancel",
+    "working": "One moment…",
+    "approvedTitle": "Your TV is signed in",
+    "approvedBody": "Look at your TV: it will open GilTube in a few seconds. You can close this page.",
+    "deniedTitle": "Cancelled",
+    "deniedBody": "The TV was not signed in.",
+    "another": "Connect another TV",
+    "errors": {
+      "generic": "Something went wrong. Check the code and try again.",
+      "invalid": "Enter the 8-letter code shown on your TV."
+    }
   }
 }

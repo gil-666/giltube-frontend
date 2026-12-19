@@ -216,3 +216,21 @@ export const deleteMyPasskey = async (passkeyID: string): Promise<{ message: str
   const res = await api.delete<{ message: string }>(`/passkeys/${passkeyID}`)
   return res.data
 }
+
+export interface DeviceAuthRequest {
+  user_code: string
+  device_name: string
+  status: 'pending' | 'approved' | 'denied'
+  created_at: string
+}
+
+/** The TV sign-in request behind a code from the TV (signed in only). */
+export const lookupDeviceAuth = async (code: string): Promise<DeviceAuthRequest> => {
+  const res = await api.get<DeviceAuthRequest>('/auth/device', { params: { code } })
+  return res.data
+}
+
+export const approveDeviceAuth = async (userCode: string, approve: boolean) => {
+  const res = await api.post<{ status: 'approved' | 'denied' }>('/auth/device/approve', { user_code: userCode, approve })
+  return res.data
+}

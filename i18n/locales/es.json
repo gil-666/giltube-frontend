@@ -3326,5 +3326,34 @@
       "shareText": "Mi GilTube Wrapped {year}",
       "shared": "Imagen guardada"
     }
+  },
+  "tvConnect": {
+    "metaTitle": "Conecta tu TV - GilTube",
+    "metaDescription": "Inicia sesión en GilTube en tu Google TV con un código",
+    "title": "Conecta tu TV",
+    "intro": "Escribe el código que aparece en tu TV para iniciar sesión con tu cuenta de GilTube.",
+    "codeLabel": "Código de la TV",
+    "codePlaceholder": "XXXX-XXXX",
+    "continue": "Continuar",
+    "checking": "Comprobando…",
+    "signedOutTitle": "Primero inicia sesión",
+    "signedOutBody": "Inicia sesión en este teléfono o computadora y después conectaremos tu TV a la misma cuenta.",
+    "signIn": "Iniciar sesión",
+    "confirmTitle": "¿Iniciar sesión en esta TV?",
+    "confirmBody": "{device} iniciará sesión como {username}. Apruébalo solo si acabas de empezar esto en tu propia TV.",
+    "unknownDevice": "Una TV",
+    "code": "Código",
+    "approve": "Sí, iniciar sesión",
+    "deny": "No, cancelar",
+    "working": "Un momento…",
+    "approvedTitle": "Tu TV ya inició sesión",
+    "approvedBody": "Mira tu TV: abrirá GilTube en unos segundos. Ya puedes cerrar esta página.",
+    "deniedTitle": "Cancelado",
+    "deniedBody": "La TV no inició sesión.",
+    "another": "Conectar otra TV",
+    "errors": {
+      "generic": "Algo salió mal. Revisa el código e inténtalo de nuevo.",
+      "invalid": "Escribe el código de 8 letras que aparece en tu TV."
+    }
   }
 }
