@@ -1373,7 +1373,7 @@ import ThemeAnimatedBackground from '~/app/components/themes/ThemeAnimatedBackgr
 import PersonaSectionTitle from '~/app/components/themes/PersonaSectionTitle.vue'
 import NewsStartupPanel from '~/app/components/news/NewsStartupPanel.vue'
 import { useDesktopApp, setDesktopLocale } from '~/app/composables/useDesktopApp'
-import { useAndroidAccess } from '~/app/composables/useAndroidAccess'
+import { PLAY_STORE_URL } from '~/app/service/apps'
 import musicLogoFull from '~/assets/giltube-music-logo-full.png'
 import musicLogoSymbol from '~/assets/giltube-music-logo-symbol.png'
 import musicLogoFullDark from '~/assets/giltube-music-logo-full-dark.png'
@@ -1679,19 +1679,16 @@ const {
   installDesktopUpdate,
 } = useDesktopApp()
 
-// "Get the app": the Download app page, except on an Android phone whose
-// owner has accepted the closed-testing invite (or has the app): Google Play.
+// "Get the app": Google Play on Android, the Download app page elsewhere.
 const NuxtLinkComponent = resolveComponent('NuxtLink')
 // The desktop app shows its own text (tray, Downloads, title bar) in the site's language.
 watch(locale, (value) => setDesktopLocale(value), { immediate: true })
-const { canInstall: androidCanInstall, storeURL: androidStoreURL, refresh: refreshAndroidAccess } = useAndroidAccess()
 const isAndroidBrowser = ref(false)
-const getAppLink = computed(() => (isAndroidBrowser.value && androidCanInstall.value
-  ? { external: true, href: androidStoreURL.value }
+const getAppLink = computed(() => (isAndroidBrowser.value
+  ? { external: true, href: PLAY_STORE_URL }
   : { external: false, href: localePath('/download') }))
 onMounted(() => {
   isAndroidBrowser.value = /Android/i.test(navigator.userAgent)
-  if (isAndroidBrowser.value) void refreshAndroidAccess()
 })
 const passkeyRef = ref(null)
 const categories = ref([])

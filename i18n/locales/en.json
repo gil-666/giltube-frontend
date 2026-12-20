@@ -2951,7 +2951,7 @@
     "metaTitle": "Get the app",
     "nav": "Get the app",
     "title": "GilTube, on every screen.",
-    "lead": "Watch on your PC, even offline, or on your Android phone.",
+    "lead": "Watch on your PC, even offline, on your Android phone, or on your TV.",
     "windows": "Windows",
     "android": "Android",
     "windowsTitle": "GilTube for Windows",
@@ -2978,34 +2978,27 @@
     "smartScreen": "Not code-signed yet. If SmartScreen warns you, choose \"More info\" › \"Run anyway\".",
     "usingDesktop": "You're using GilTube for Windows.",
     "androidTitle": "GilTube for Android",
-    "earlyAccess": "Early access",
-    "androidMeta": "Android 7 or later",
-    "stepsLabel": "Early access progress",
-    "steps": {
-      "join": "Join",
-      "added": "Approved",
-      "accept": "Accept",
-      "install": "Install"
+    "androidMeta": "Phones, tablets, Android TV and Google TV",
+    "androidFeatures": {
+      "gilflix": {
+        "title": "GilFlix",
+        "text": "Movies and series, in HDR and Dolby Atmos where available."
+      },
+      "live": {
+        "title": "Live",
+        "text": "Watch live streams and join the chat."
+      },
+      "geels": {
+        "title": "Geels",
+        "text": "Short vertical videos, made for your phone."
+      },
+      "tv": {
+        "title": "On your TV",
+        "text": "A version made for the remote, for Android TV and Google TV."
+      }
     },
-    "joinText": "Enter the Google account you use on your phone to join the closed test.",
-    "emailLabel": "Google account email",
-    "emailPlaceholder": "you{'@'}gmail.com",
-    "join": "Join",
-    "invalidEmail": "Enter a valid email address.",
-    "tooMany": "Too many attempts. Try again in a while.",
-    "genericError": "Something went wrong. Try again.",
-    "failed": "We couldn't add that account to the testers. Check the email and try again.",
-    "pendingTitle": "You're on the list",
-    "pendingText": "Adding {email} to the testers…",
-    "addedTitle": "Accept your invitation",
-    "addedText": "Accept on Google Play, signed in as {email}.",
-    "acceptInvite": "Accept invitation on Google Play",
-    "acceptFineprint": "Tap \"Become a tester\", then come back here.",
-    "acceptedTitle": "Install GilTube",
-    "acceptedText": "It can take a few minutes after accepting to appear on Google Play.",
-    "installedTitle": "You have GilTube for Android",
-    "installedText": "Updates come through Google Play.",
-    "getItOn": "Get it on"
+    "getItOn": "Get it on",
+    "playFineprint": "Google Play installs the right version for your phone or TV."
   },
   "youtubeImport": {
     "title": "Import from YouTube",

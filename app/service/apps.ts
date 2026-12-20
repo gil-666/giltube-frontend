@@ -7,19 +7,8 @@ export interface DesktopRelease {
   published_at?: string
 }
 
-// Where someone is in Android closed testing:
-// none -> pending (being added to the testers group) -> added (accept the
-// invite) -> accepted -> installed. failed: the server could not add them.
-export type AndroidAccessState = 'none' | 'pending' | 'added' | 'accepted' | 'installed' | 'failed'
-
-export interface AndroidAccess {
-  state: AndroidAccessState
-  email?: string
-  token?: string
-  accept_url?: string
-  store_url: string
-  configured: boolean
-}
+// GilTube for Android (phones and TVs) on Google Play.
+export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.gilservers.giltube'
 
 export const getDesktopRelease = async (platform = 'win'): Promise<DesktopRelease | null> => {
   try {
@@ -28,14 +17,4 @@ export const getDesktopRelease = async (platform = 'win'): Promise<DesktopReleas
   } catch {
     return null
   }
-}
-
-export const getAndroidAccess = async (token?: string): Promise<AndroidAccess> => {
-  const { data } = await api.get<AndroidAccess>('/apps/android/access', { params: token ? { token } : {} })
-  return data
-}
-
-export const signupAndroidTester = async (email: string): Promise<AndroidAccess> => {
-  const { data } = await api.post<AndroidAccess>('/apps/android/signup', { email })
-  return data
 }
