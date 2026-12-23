@@ -2,8 +2,18 @@
   <div v-if="videoNotFound" class="flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-white">
     <div class="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-950 p-8 text-center shadow-2xl shadow-black/50">
       <p class="text-sm font-bold uppercase tracking-[0.24em] text-red-300">{{ t('video.notFoundKicker') }}</p>
-      <h1 class="mt-3 text-3xl font-black">{{ t('video.notFoundTitle') }}</h1>
-      <p class="mt-3 text-sm leading-6 text-zinc-400">{{ t('video.notFoundBody') }}</p>
+      <template v-if="moderationUnavailableReason === 'removed'">
+        <h1 class="mt-3 text-3xl font-black">{{ t('moderation.watch.removedTitle') }}</h1>
+        <p class="mt-3 text-sm leading-6 text-zinc-400">{{ t('moderation.watch.removedBody') }}</p>
+      </template>
+      <template v-else-if="moderationUnavailableReason === 'under_review'">
+        <h1 class="mt-3 text-3xl font-black">{{ t('moderation.watch.reviewTitle') }}</h1>
+        <p class="mt-3 text-sm leading-6 text-zinc-400">{{ t('moderation.watch.reviewBody') }}</p>
+      </template>
+      <template v-else>
+        <h1 class="mt-3 text-3xl font-black">{{ t('video.notFoundTitle') }}</h1>
+        <p class="mt-3 text-sm leading-6 text-zinc-400">{{ t('video.notFoundBody') }}</p>
+      </template>
       <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <NuxtLink :to="localePath('/')" class="rounded-lg bg-primary-600 px-5 py-3 text-sm font-bold text-on-primary transition hover:bg-primary-500">
           {{ t('video.goBackHome') }}
@@ -117,6 +127,21 @@
             {{ formatViews(video.views) }} {{ t('video.views') }} · {{ getTimeAgo(video.created_at) }}
           </p>
         </template>
+        <!-- Owner-only moderation notices (warnings, reviews, music notices) -->
+        <div v-if="ownerModerationBanners.length" class="mt-3 space-y-2">
+          <div
+            v-for="banner in ownerModerationBanners"
+            :key="banner.caseId"
+            class="flex flex-col gap-2 rounded-xl border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
+            :class="banner.class"
+            role="status"
+          >
+            <span>{{ banner.text }}</span>
+            <NuxtLink :to="localePath(`/warnings/${banner.caseId}`)" class="shrink-0 font-semibold underline-offset-2 hover:underline">
+              {{ t('moderation.watch.viewDetails') }}
+            </NuxtLink>
+          </div>
+        </div>
         <!-- Badges Container - Horizontally Scrollable -->
         <div v-if="video.explicit || is4K || is8K || isPlayingHDR || playingVersionLabel || (video.categories && video.categories.length > 0)" class="mt-3 flex gap-1.5 overflow-x-auto pb-1">
           <!-- Explicit Content Warning Badge -->
@@ -445,6 +470,40 @@
             <p v-if="currentMusicTrack.release_phonogram_text">
               {{ currentMusicTrack.release_phonogram_text }}
             </p>
+          </div>
+        </section>
+
+        <!-- GilTube Music tracks detected in an upload (music notices) -->
+        <section
+          v-if="!currentMusicTrack && video?.music_credits?.length"
+          class="music-attribution mt-3"
+          aria-labelledby="music-credits-heading"
+        >
+          <h2 id="music-credits-heading" class="music-attribution-heading">{{ t('video.musicInVideo') }}</h2>
+          <div v-for="credit in video.music_credits" :key="credit.track_id" class="music-attribution-track">
+            <NuxtLink :to="localePath(`/music/tracks/${credit.slug}`)" class="music-attribution-cover" :aria-label="credit.title">
+              <img
+                v-if="credit.cover_url"
+                :src="imageVariantUrl(credit.cover_url, 'sm')"
+                :srcset="imageVariantSrcset(credit.cover_url)"
+                sizes="96px"
+                :alt="`${credit.release_title} cover`"
+              >
+              <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3h3v3Zm10-2a3 3 0 1 1-3-3h3v3Z" />
+              </svg>
+            </NuxtLink>
+            <div class="music-attribution-details">
+              <NuxtLink :to="localePath(`/music/tracks/${credit.slug}`)" class="music-attribution-title">{{ credit.title }}</NuxtLink>
+              <NuxtLink :to="localePath(`/music/artists/${credit.artist_slug}`)" class="music-attribution-link">{{ credit.artist_name }}</NuxtLink>
+              <NuxtLink :to="localePath(`/music/releases/${credit.release_slug}`)" class="music-attribution-link">{{ credit.release_title }}</NuxtLink>
+            </div>
+            <NuxtLink :to="localePath(`/music/tracks/${credit.slug}`)" class="music-attribution-listen">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span>{{ t('video.listen') }}</span>
+            </NuxtLink>
           </div>
         </section>
 
@@ -1866,10 +1925,48 @@ onMounted(async () => {
   accountCheckDone.value = true
 })
 
+// Removed or under-review videos 404 for everyone but their owner (and
+// admins). The server renders without the viewer's session, so the client
+// asks again: the owner gets the video, others learn why it is gone.
+const moderationUnavailableReason = ref('')
+const videoRecoveredForOwner = ref(false)
 const videoNotFound = computed(() => {
+  if (videoRecoveredForOwner.value) return false
   const loadError = videoLoadError.value as any
   const status = Number(loadError?.statusCode || loadError?.response?.status || 0)
   return status === 404 || (!video.value && Boolean(videoLoadError.value))
+})
+onMounted(async () => {
+  if (!videoNotFound.value) return
+  try {
+    const fresh = await getVideo(id)
+    if (fresh) {
+      video.value = fresh
+      videoRecoveredForOwner.value = true
+    }
+  } catch (err: any) {
+    const reason = err?.response?.data?.reason
+    if (reason === 'removed' || reason === 'under_review') moderationUnavailableReason.value = reason
+  }
+})
+const ownerModerationBanners = computed(() => {
+  const labels = Array.isArray(video.value?.moderation) ? video.value.moderation : []
+  return labels
+    .filter((label: any) => label.state === 'under_review' || label.state === 'active')
+    .map((label: any) => {
+      if (label.kind === 'music_notice') {
+        return { caseId: label.case_id, text: t('moderation.watch.ownerMusic'), class: 'border-sky-400/30 bg-sky-500/10 text-sky-100' }
+      }
+      if (label.state === 'under_review') {
+        return { caseId: label.case_id, text: t('moderation.watch.ownerReview'), class: 'border-amber-400/30 bg-amber-500/10 text-amber-100' }
+      }
+      const removed = video.value?.status === 'removed'
+      return {
+        caseId: label.case_id,
+        text: removed ? t('moderation.watch.ownerRemoved') : t('moderation.notifications.warning'),
+        class: 'border-red-400/30 bg-red-500/10 text-red-100',
+      }
+    })
 })
 const canAutoplayWatchVideo = computed(() => !video.value?.explicit || explicitWarningAccepted.value)
 

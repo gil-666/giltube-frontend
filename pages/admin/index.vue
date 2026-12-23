@@ -542,6 +542,7 @@
     <WorkerAdminPanel v-if="activeTab === 'workers'" />
 	<FeaturedContentAdminPanel v-if="activeTab === 'featured'" />
     <NewsAdminPanel v-if="activeTab === 'news'" />
+    <ModerationAdminPanel v-if="activeTab === 'moderation'" />
     <PromotionsAdminPanel v-if="activeTab === 'promotions'" />
     <PlaybackIntroAdminPanel v-if="activeTab === 'playback-intro'" />
     <WrappedLaunchAdminPanel v-if="activeTab === 'wrapped'" />
@@ -1173,6 +1174,7 @@ import PlaybackIntroAdminPanel from '~/app/components/admin/PlaybackIntroAdminPa
 import WrappedLaunchAdminPanel from '~/app/components/admin/WrappedLaunchAdminPanel.vue'
 import FeaturedContentAdminPanel from '~/app/components/admin/FeaturedContentAdminPanel.vue'
 import NewsAdminPanel from '~/app/components/admin/NewsAdminPanel.vue'
+import ModerationAdminPanel from '~/app/components/admin/ModerationAdminPanel.vue'
 import PromotionsAdminPanel from '~/app/components/admin/PromotionsAdminPanel.vue'
 import VideoEditorPanel from '~/app/components/admin/VideoEditorPanel.vue'
 import YouTubeMirrorAdminPanel from '~/app/components/admin/YouTubeMirrorAdminPanel.vue'
@@ -1222,6 +1224,7 @@ const adminNavGroups = computed<{ key: string, label: string, items: AdminNavIte
       { value: 'users', label: t('admin.tabs.users') },
       { value: 'channels', label: t('admin.tabs.channels') },
       { value: 'videos', label: t('admin.tabs.videos') },
+      { value: 'moderation', label: t('moderation.admin.tab') },
     ],
   },
   {

@@ -129,6 +129,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import AvatarFallback from '~/app/components/AvatarFallback.vue'
+import { moderationNotificationSummary } from '~/app/utils/moderation'
 import { useI18n } from 'vue-i18n'
 import {
   listNotifications,
@@ -157,6 +158,8 @@ const localePrefix = computed(() => (locale.value && locale.value !== 'en' ? `/$
 const AUTH_STATE_CHANGED_EVENT = 'giltube-auth-changed'
 
 const notificationSummary = (item: NotificationItem) => {
+  const moderationSummary = moderationNotificationSummary(item, t)
+  if (moderationSummary) return moderationSummary
 	if (item.type === 'featured_content' && typeof item.metadata?.push_title === 'string') return item.metadata.push_title
   if (item.type === 'news') return typeof item.metadata?.title === 'string' && item.metadata.title ? item.metadata.title : t('notifications.newsFallback')
   if (item.type === 'comment_video') return t('notifications.commentedOnVideo', { name: item.actor_channel.name })

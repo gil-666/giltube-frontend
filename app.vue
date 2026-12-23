@@ -1364,6 +1364,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch, nextTick, resolveComponent } from 'vue'
 import { getContentLanguage } from '~/app/service/client'
+import { moderationNotificationSummary } from '~/app/utils/moderation'
 import GlobalMusicPlayer from '~/app/components/music/GlobalMusicPlayer.vue'
 import { useEasterEggs } from '~/app/composables/useEasterEggs'
 import { useMusicPlayer } from '~/app/composables/useMusicPlayer'
@@ -1995,6 +1996,8 @@ const notificationTargetUrl = (item) => {
 }
 
 const notificationSummary = (item) => {
+  const moderationSummary = moderationNotificationSummary(item, t)
+  if (moderationSummary) return moderationSummary
 	if (item?.type === 'featured_content' && typeof item?.metadata?.push_title === 'string') return item.metadata.push_title
   if (item?.type === 'news') return typeof item?.metadata?.title === 'string' && item.metadata.title ? item.metadata.title : t('notifications.newsFallback')
   if (!item?.actor_channel?.name) return t('app.newActivity')

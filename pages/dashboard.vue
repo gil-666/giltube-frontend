@@ -11,12 +11,20 @@
         <div>
           <h1 class="text-2xl font-semibold tracking-tight">{{ t('dashboard.title') }}</h1>
         </div>
-        <NuxtLink
-          :to="localePath('/upload')"
-          class="inline-flex items-center justify-center rounded-lg bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white"
-        >
-          {{ t('dashboard.uploadVideo') }}
-        </NuxtLink>
+        <div class="flex flex-wrap items-center gap-2">
+          <NuxtLink
+            :to="localePath('/warnings')"
+            class="inline-flex items-center justify-center rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-zinc-200 transition hover:bg-white/5"
+          >
+            {{ t('moderation.navLabel') }}
+          </NuxtLink>
+          <NuxtLink
+            :to="localePath('/upload')"
+            class="inline-flex items-center justify-center rounded-lg bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white"
+          >
+            {{ t('dashboard.uploadVideo') }}
+          </NuxtLink>
+        </div>
       </div>
     </div>
 
@@ -140,6 +148,18 @@
                         </button>
                         <span v-if="isVideo8K(video.width)" class="flex-shrink-0 border border-zinc-600 bg-zinc-900 px-1 py-0.5 text-[10px] font-semibold text-zinc-200">8K</span>
                         <span v-if="isVideo4K(video.width)" class="flex-shrink-0 border border-zinc-600 bg-zinc-900 px-1 py-0.5 text-[10px] font-semibold text-zinc-200">4K</span>
+                      </div>
+                      <div v-if="video.moderation?.length" class="mt-1.5 flex flex-wrap gap-1.5">
+                        <NuxtLink
+                          v-for="label in video.moderation"
+                          :key="label.case_id"
+                          :to="localePath(`/warnings/${label.case_id}`)"
+                          class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition hover:brightness-125"
+                          :class="moderationStateClass(label.state, label.kind)"
+                        >
+                          <span aria-hidden="true">{{ label.kind === 'music_notice' ? '♪' : '⚠' }}</span>
+                          {{ moderationLabelText(label) }}
+                        </NuxtLink>
                       </div>
                       <p class="mt-1 line-clamp-2 max-w-xl text-xs leading-5 text-zinc-500">{{ video.description || t('channels.noDescription') }}</p>
                       <div v-if="video.status === 'processing'" class="mt-2 flex max-w-xs items-center gap-2">
@@ -323,6 +343,7 @@ import { getMyVideos, deleteVideo, downloadVideo as downloadVideoService } from 
 import { useMetaTags } from '~/app/composables/useMetaTags'
 import { isVideo4K, isVideo8K, resolveMediaUrl, responsiveImage } from '~/app/utils/media'
 import { useI18n } from 'vue-i18n'
+import { moderationStateClass } from '~/app/utils/moderation'
 import { useLocalePath } from '#i18n'
 
 const router = useRouter()
@@ -504,6 +525,13 @@ const formatProcessingProgress = (progress) => {
   return Math.round(clamped) + '%'
 }
 
+const moderationLabelText = (label) => {
+  if (label.kind === 'music_notice') return t('moderation.label.music')
+  if (label.state === 'under_review') return t('moderation.label.review')
+  if (label.state === 'expired') return `${t('moderation.label.warning')} · ${t('moderation.state.expired')}`
+  return t('moderation.label.warning')
+}
+
 const formatStatus = (status) => {
   const map = {
     published: t('dashboard.published'),
@@ -511,6 +539,8 @@ const formatStatus = (status) => {
     processing: t('dashboard.processing'),
     failed: t('dashboard.failed'),
     pending: t('dashboard.pending'),
+    held: t('moderation.label.review'),
+    removed: t('moderation.action.removed'),
   }
   return map[status] || status
 }

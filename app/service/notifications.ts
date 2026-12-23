@@ -1,6 +1,6 @@
 import api from './client'
 
-export type NotificationType = 'comment_video' | 'reply_comment' | 'like_video' | 'like_comment' | 'live_started' | 'new_video' | 'video_ready' | 'watch_party_invite' | 'watch_party_host' | 'new_subscriber' | 'featured_content' | 'news'
+export type NotificationType = 'comment_video' | 'reply_comment' | 'like_video' | 'like_comment' | 'live_started' | 'new_video' | 'video_ready' | 'watch_party_invite' | 'watch_party_host' | 'new_subscriber' | 'featured_content' | 'news' | 'moderation_warning' | 'moderation_review' | 'moderation_update' | 'music_notice'
 
 export interface NotificationActorChannel {
   id: string
