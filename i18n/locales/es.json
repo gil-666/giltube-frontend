@@ -2663,6 +2663,8 @@
     }
   },
   "common": {
+    "previous": "Anterior",
+    "next": "Siguiente",
     "you": "Tú",
     "loading": "Cargando...",
     "saving": "Guardando...",

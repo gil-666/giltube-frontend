@@ -479,7 +479,21 @@
           class="music-attribution mt-3"
           aria-labelledby="music-credits-heading"
         >
-          <h2 id="music-credits-heading" class="music-attribution-heading">{{ t('video.musicInVideo') }}</h2>
+          <div class="music-attribution-header">
+            <h2 id="music-credits-heading" class="music-attribution-heading">
+              {{ t('video.musicInVideo') }}
+              <span v-if="video.music_credits.length > 1" class="music-attribution-count">{{ video.music_credits.length }}</span>
+            </h2>
+            <div v-if="video.music_credits.length > 1" class="music-attribution-nav">
+              <button type="button" :aria-label="t('common.previous')" @click="scrollMusicCredits(-1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+              </button>
+              <button type="button" :aria-label="t('common.next')" @click="scrollMusicCredits(1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              </button>
+            </div>
+          </div>
+          <div ref="musicCreditsRail" :class="{ 'music-attribution-rail': video.music_credits.length > 1 }">
           <div v-for="credit in video.music_credits" :key="credit.track_id" class="music-attribution-track">
             <NuxtLink :to="localePath(`/music/tracks/${credit.slug}`)" class="music-attribution-cover" :aria-label="credit.title">
               <img
@@ -504,6 +518,7 @@
               </svg>
               <span>{{ t('video.listen') }}</span>
             </NuxtLink>
+          </div>
           </div>
         </section>
 
@@ -1949,6 +1964,11 @@ onMounted(async () => {
     if (reason === 'removed' || reason === 'under_review') moderationUnavailableReason.value = reason
   }
 })
+const musicCreditsRail = ref<HTMLElement | null>(null)
+function scrollMusicCredits(direction: number) {
+  const rail = musicCreditsRail.value
+  if (rail) rail.scrollBy({ left: direction * Math.max(rail.clientWidth * 0.8, 240), behavior: 'smooth' })
+}
 const ownerModerationBanners = computed(() => {
   const labels = Array.isArray(video.value?.moderation) ? video.value.moderation : []
   return labels
@@ -3178,6 +3198,86 @@ const handleVideoEnded = async () => {
   fill: currentColor;
 }
 
+.music-attribution-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 12px;
+}
+
+.music-attribution-count {
+  margin-left: 6px;
+  border-radius: 999px;
+  padding: 1px 8px;
+  background: rgb(var(--gt-zinc-800));
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: rgb(var(--gt-zinc-300));
+  vertical-align: middle;
+}
+
+.music-attribution-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.music-attribution-nav button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid rgb(var(--gt-zinc-700));
+  border-radius: 999px;
+  color: rgb(var(--gt-zinc-200));
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.music-attribution-nav button:hover {
+  border-color: rgb(var(--gt-primary-500));
+  background: rgb(var(--gt-primary-900) / 24%);
+}
+
+.music-attribution-nav svg {
+  width: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Several detected songs: one swipeable row of cards instead of a tall list. */
+.music-attribution-rail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  padding: 0 16px 14px;
+  scrollbar-width: thin;
+}
+
+.music-attribution-rail .music-attribution-track {
+  flex: 0 0 min(340px, 84%);
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 12px;
+  border: 1px solid rgb(var(--gt-zinc-800));
+  border-radius: 8px;
+  padding: 10px;
+  background: rgb(var(--gt-zinc-950) / 40%);
+  scroll-snap-align: start;
+}
+
+.music-attribution-rail .music-attribution-cover {
+  width: 64px;
+}
+
+.music-attribution-rail .music-attribution-listen {
+  padding: 7px 11px;
+}
+
 .music-attribution-copyright {
   border-top: 1px solid rgb(var(--gt-zinc-800));
   padding: 10px 16px 12px;
@@ -3233,6 +3333,24 @@ const handleVideoEnded = async () => {
 
   .music-attribution-copyright {
     padding-inline: 12px;
+  }
+
+  .music-attribution-nav {
+    display: none;
+  }
+
+  .music-attribution-rail {
+    padding-inline: 12px;
+    scroll-padding-inline: 12px;
+  }
+
+  .music-attribution-rail .music-attribution-track {
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding: 10px;
+  }
+
+  .music-attribution-rail .music-attribution-cover {
+    width: 56px;
   }
 }
 

@@ -2663,6 +2663,8 @@
     }
   },
   "common": {
+    "previous": "Previous",
+    "next": "Next",
     "you": "You",
     "loading": "Loading...",
     "saving": "Saving...",
