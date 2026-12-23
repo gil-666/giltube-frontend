@@ -1952,11 +1952,9 @@ onMounted(async () => {
 const ownerModerationBanners = computed(() => {
   const labels = Array.isArray(video.value?.moderation) ? video.value.moderation : []
   return labels
-    .filter((label: any) => label.state === 'under_review' || label.state === 'active')
+    // Music notices have no banner: the "Music in this video" card already covers them.
+    .filter((label: any) => label.kind !== 'music_notice' && (label.state === 'under_review' || label.state === 'active'))
     .map((label: any) => {
-      if (label.kind === 'music_notice') {
-        return { caseId: label.case_id, text: t('moderation.watch.ownerMusic'), class: 'border-sky-400/30 bg-sky-500/10 text-sky-100' }
-      }
       if (label.state === 'under_review') {
         return { caseId: label.case_id, text: t('moderation.watch.ownerReview'), class: 'border-amber-400/30 bg-amber-500/10 text-amber-100' }
       }
