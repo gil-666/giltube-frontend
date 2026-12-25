@@ -3448,7 +3448,13 @@
       "warning_reversed": "Se revirtió una advertencia de tu video",
       "appeal_approved": "Tu apelación fue aprobada",
       "appeal_denied": "Tu apelación fue rechazada",
-      "review_cleared": "Tu video pasó la revisión y vuelve a ser público"
+      "review_cleared": "Tu video pasó la revisión y vuelve a ser público",
+      "account_suspended": "Un moderador suspendió tu cuenta",
+      "account_banned": "Un moderador bloqueó tu cuenta",
+      "account_restored": "Tu cuenta está activa de nuevo",
+      "channel_suspended": "Un moderador suspendió tu canal",
+      "channel_banned_by_moderator": "Un moderador bloqueó tu canal",
+      "channel_reactivated": "Tu canal está activo de nuevo"
     },
     "watch": {
       "removedTitle": "Este video fue retirado",

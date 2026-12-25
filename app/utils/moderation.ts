@@ -23,7 +23,8 @@ export const moderationNotificationSummary = (
     case 'music_notice':
       return t('moderation.notifications.music')
   }
-  const known = ['channel_banned', 'channel_restored', 'warning_reversed', 'appeal_approved', 'appeal_denied', 'review_cleared']
+  const known = ['channel_banned', 'channel_restored', 'warning_reversed', 'appeal_approved', 'appeal_denied', 'review_cleared',
+    'account_suspended', 'account_banned', 'account_restored', 'channel_suspended', 'channel_banned_by_moderator', 'channel_reactivated']
   return known.includes(event) ? t(`moderation.notifications.${event}`) : t('moderation.notifications.update')
 }
 
